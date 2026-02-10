@@ -10,7 +10,22 @@
         58.5,
         63.4
       ],
-      "description": "Alcohol By Volume percentage (typically 40-65 for whiskey). Look for: 'ABV', 'Alcohol by Volume', 'Alc./Vol.', '% Vol.', 'Alcohol'. For US Proof, DIVIDE BY 2 (e.g., 80 proof = 40% ABV, 100 proof = 50% ABV). Return as a decimal number, not a string."
+      "description": "Alcohol By Volume percentage (typically 40-65 for whiskey). Look for: 'ABV', 'Alcohol by Volume', 'Alc./Vol.', '% Vol.', 'Alcohol'. For US Proof, DIVIDE BY 2 (e.g., 80 proof = 40% ABV, 100 proof = 50% ABV). Return as a decimal number, not a string.",
+      "unit_conversions": {
+        "proof": "divide_by_2"
+      },
+      "min_confidence": 0.5,
+      "structured_data_aliases": [
+        "ABV",
+        "Alcohol",
+        "Alcohol Content",
+        "Alcohol by Volume",
+        "Alc./Vol.",
+        "Alc/Vol",
+        "% Vol",
+        "% vol.",
+        "Proof"
+      ]
     },
     "name": {
       "type": "string",
@@ -140,7 +155,7 @@
     },
     "peated": {
       "type": "boolean",
-      "description": "Whether the whiskey uses peated malt. Set true ONLY if explicitly mentioned: 'peated', 'peat', 'smoky', 'peat smoke'. Set false ONLY if explicitly stated as 'unpeated', 'no peat'. Return null if not mentioned \u2014 do NOT infer from region alone. Not all Islay whiskies are peated."
+      "description": "Whether the whiskey uses peated malt. Set true ONLY if explicitly mentioned: 'peated', 'peat', 'smoky', 'peat smoke'. Set false ONLY if explicitly stated as 'unpeated', 'no peat'. Return null if not mentioned — do NOT infer from region alone. Not all Islay whiskies are peated."
     },
     "region": {
       "type": "string",
@@ -154,7 +169,15 @@
         "Kentucky",
         "Tennessee"
       ],
-      "description": "Region within the country where distilled. For SCOTLAND: Speyside, Islay, Highland, Lowland, Campbeltown, Islands. For USA: Kentucky, Tennessee, Texas, etc. For IRELAND: use county or province if mentioned."
+      "description": "Region within the country where distilled. For SCOTLAND: Speyside, Islay, Highland, Lowland, Campbeltown, Islands. For USA: Kentucky, Tennessee, Texas, etc. For IRELAND: use county or province if mentioned.",
+      "min_confidence": 0.4,
+      "structured_data_aliases": [
+        "Region",
+        "Provenance",
+        "Area",
+        "District",
+        "Appellation"
+      ]
     },
     "warmth": {
       "type": "integer",
@@ -257,7 +280,8 @@
           "alcohol burn",
           "fire"
         ]
-      }
+      },
+      "min_confidence": 0.3
     },
     "balance": {
       "type": "integer",
@@ -342,7 +366,8 @@
           "seamless integration",
           "impeccable balance"
         ]
-      }
+      },
+      "min_confidence": 0.3
     },
     "bottler": {
       "type": "string",
@@ -354,7 +379,13 @@
         "Cadenhead's",
         "The Whisky Exchange"
       ],
-      "description": "Independent bottler name if NOT bottled by the distillery. Leave empty/null if bottled by the distillery itself (Official Bottling/OB). Common independent bottlers specialize in single cask releases."
+      "description": "Independent bottler name if NOT bottled by the distillery. Leave empty/null if bottled by the distillery itself (Official Bottling/OB). Common independent bottlers specialize in single cask releases.",
+      "min_confidence": 0.4,
+      "structured_data_aliases": [
+        "Bottler",
+        "Bottled by",
+        "Independent Bottler"
+      ]
     },
     "clarity": {
       "type": "string",
@@ -366,7 +397,8 @@
         "hazy",
         "cloudy"
       ],
-      "description": "Clarity/brightness of the liquid."
+      "description": "Clarity/brightness of the liquid.",
+      "min_confidence": 0.3
     },
     "country": {
       "type": "string",
@@ -382,7 +414,16 @@
         "Wales",
         "England"
       ],
-      "description": "Country where the whiskey was DISTILLED (not bottled or sold). Use full country name, not abbreviations."
+      "description": "Country where the whiskey was DISTILLED (not bottled or sold). Use full country name, not abbreviations.",
+      "min_confidence": 0.5,
+      "structured_data_aliases": [
+        "Country",
+        "Country of Origin",
+        "Origin",
+        "Produced in",
+        "Made in",
+        "Product of"
+      ]
     },
     "dryness": {
       "type": "integer",
@@ -472,7 +513,8 @@
           "extremely dry",
           "parched"
         ]
-      }
+      },
+      "min_confidence": 0.3
     },
     "category": {
       "type": "string",
@@ -579,6 +621,15 @@
         "World Whiskey",
         "Craft Whiskey",
         "Craft Whisky"
+      ],
+      "min_confidence": 0.4,
+      "structured_data_aliases": [
+        "Category",
+        "Type",
+        "Whisky Type",
+        "Whiskey Type",
+        "Classification",
+        "Spirit Type"
       ]
     },
     "peat_ppm": {
@@ -630,7 +681,8 @@
         "syrupy",
         "viscous"
       ],
-      "description": "Thickness/oiliness of the whiskey, often described via 'legs'."
+      "description": "Thickness/oiliness of the whiskey, often described via 'legs'.",
+      "min_confidence": 0.3
     },
     "volume_ml": {
       "type": "integer",
@@ -643,7 +695,23 @@
         200,
         50
       ],
-      "description": "Bottle volume in MILLILITERS (integer). CONVERT if needed: 75cl=750ml, 70cl=700ml, 1L=1000ml, 50cl=500ml, 375ml stays 375ml, 200ml stays 200ml. US standard is 750ml, European/UK standard is 700ml."
+      "description": "Bottle volume in MILLILITERS (integer). CONVERT if needed: 75cl=750ml, 70cl=700ml, 1L=1000ml, 50cl=500ml, 375ml stays 375ml, 200ml stays 200ml. US standard is 750ml, European/UK standard is 700ml.",
+      "unit_conversions": {
+        "cl": "multiply_by_10",
+        "l": "multiply_by_1000",
+        "oz": "multiply_by_29.5735"
+      },
+      "min_confidence": 0.5,
+      "structured_data_aliases": [
+        "Volume",
+        "Size",
+        "Bottle Size",
+        "Net Content",
+        "Content",
+        "Contents",
+        "Capacity",
+        "Net Vol"
+      ]
     },
     "wood_type": {
       "type": "array",
@@ -758,7 +826,8 @@
           "profound depth",
           "remarkable complexity"
         ]
-      }
+      },
+      "min_confidence": 0.3
     },
     "distillery": {
       "type": "string",
@@ -768,7 +837,16 @@
         "Yamazaki Distillery",
         "Midleton Distillery"
       ],
-      "description": "Name of the distillery where the whiskey was produced. May be different from brand for independent bottlings."
+      "description": "Name of the distillery where the whiskey was produced. May be different from brand for independent bottlings.",
+      "min_confidence": 0.4,
+      "structured_data_aliases": [
+        "Distillery",
+        "Distilled by",
+        "Distiller",
+        "Producer",
+        "Produced by",
+        "Maker"
+      ]
     },
     "peat_level": {
       "type": "string",
@@ -873,7 +951,8 @@
           "never tasted anything like",
           "truly unique"
         ]
-      }
+      },
+      "min_confidence": 0.3
     },
     "cask_number": {
       "type": "string",
@@ -882,11 +961,21 @@
         "Cask 5678",
         "Barrel No. 42"
       ],
-      "description": "Specific cask number if single cask bottling."
+      "description": "Specific cask number if single cask bottling.",
+      "min_confidence": 0.4,
+      "structured_data_aliases": [
+        "Cask Number",
+        "Cask No",
+        "Cask #",
+        "Barrel Number",
+        "Barrel No",
+        "Barrel #"
+      ]
     },
     "description": {
       "type": "string",
-      "description": "Product description providing an overview of the whiskey. Look for marketing text, expert descriptions, or tasting notes summary. Should describe character, production, or history - NOT just list specs."
+      "description": "Product description providing an overview of the whiskey. Look for marketing text, expert descriptions, or tasting notes summary. Should describe character, production, or history - NOT just list specs.",
+      "min_confidence": 0.3
     },
     "final_notes": {
       "type": "string",
@@ -895,7 +984,7 @@
     },
     "single_cask": {
       "type": "boolean",
-      "description": "Whether from a single cask (not vatted/married with other casks). Set true ONLY if explicitly labeled 'single cask' or 'single barrel'. Set false ONLY if explicitly stated as vatted/married. Return null if not mentioned \u2014 do NOT infer from other fields."
+      "description": "Whether from a single cask (not vatted/married with other casks). Set true ONLY if explicitly labeled 'single cask' or 'single barrel'. Set false ONLY if explicitly stated as vatted/married. Return null if not mentioned — do NOT infer from other fields."
     },
     "batch_number": {
       "type": "string",
@@ -1000,7 +1089,8 @@
           "goes down easy",
           "dangerously drinkable"
         ]
-      }
+      },
+      "min_confidence": 0.3
     },
     "primary_cask": {
       "type": "array",
@@ -1033,7 +1123,7 @@
       "examples": [
         "whiskey"
       ],
-      "description": "Product type identifier. Always 'whiskey' for this schema. This is auto-populated by the system \u2014 do NOT extract from content. Return null."
+      "description": "Product type identifier. Always 'whiskey' for this schema. This is auto-populated by the system — do NOT extract from content. Return null."
     },
     "vintage_year": {
       "type": "integer",
@@ -1067,7 +1157,16 @@
         "NAS"
       ],
       "description": "Age of the whiskey in years. Extract ONLY the number, or 'NAS' if No Age Statement. If multiple ages mentioned (e.g., '12-18 years'), use the youngest. Do NOT include 'years' or 'year old' - just the number.",
-      "extraction_hint": "Extract ONLY the numeric age or 'NAS'. Do NOT infer an age from other clues \u2014 if no age is stated on the label, return 'NAS'. Just the number: '12' not '12 years'. For NAS products like Buffalo Trace or Maker's Mark, return 'NAS' even if the whiskey has been aged."
+      "extraction_hint": "Extract ONLY the numeric age or 'NAS'. Do NOT infer an age from other clues — if no age is stated on the label, return 'NAS'. Just the number: '12' not '12 years'. For NAS products like Buffalo Trace or Maker's Mark, return 'NAS' even if the whiskey has been aged.",
+      "min_confidence": 0.5,
+      "structured_data_aliases": [
+        "Age",
+        "Age Statement",
+        "Years Old",
+        "Maturation",
+        "Aged",
+        "Minimum Age"
+      ]
     },
     "bottling_year": {
       "type": "integer",
@@ -1081,7 +1180,7 @@
     },
     "cask_strength": {
       "type": "boolean",
-      "description": "Whether bottled at cask strength (no water added to reduce ABV). Set true ONLY if explicitly labeled 'cask strength', 'barrel proof', or 'barrel strength'. Set false ONLY if explicitly stated as reduced/diluted. Return null if not mentioned \u2014 do NOT infer from ABV alone. ABV > 50% does not guarantee cask strength."
+      "description": "Whether bottled at cask strength (no water added to reduce ABV). Set true ONLY if explicitly labeled 'cask strength', 'barrel proof', or 'barrel strength'. Set false ONLY if explicitly stated as reduced/diluted. Return null if not mentioned — do NOT infer from ABV alone. ABV > 50% does not guarantee cask strength."
     },
     "finish_length": {
       "type": "integer",
@@ -1191,7 +1290,8 @@
           "exceptionally",
           "beautifully"
         ]
-      }
+      },
+      "min_confidence": 0.3
     },
     "food_pairings": {
       "type": "array",
@@ -1276,7 +1376,8 @@
         ]
       ],
       "description": "Flavor notes that linger on the finish. Often different from palate flavors. Use terminology from the whiskey flavor wheel where applicable.",
-      "vocabulary_ref": "whiskey_flavor_wheel"
+      "vocabulary_ref": "whiskey_flavor_wheel",
+      "min_confidence": 0.3
     },
     "finishing_cask": {
       "type": "array",
@@ -1330,7 +1431,8 @@
         ]
       ],
       "description": "List of flavor notes detected on the palate. Extract as individual words or short phrases using terminology from the whiskey flavor wheel. These describe what you TASTE (vs. smell).",
-      "vocabulary_ref": "whiskey_flavor_wheel"
+      "vocabulary_ref": "whiskey_flavor_wheel",
+      "min_confidence": 0.3
     },
     "primary_aromas": {
       "type": "array",
@@ -1363,7 +1465,8 @@
         ]
       ],
       "description": "List of PRIMARY/DOMINANT aroma notes on the nose. These are the first and strongest scents detected. Extract as individual words or short phrases using terminology from the whiskey flavor wheel. Typically 3-6 primary aromas.",
-      "vocabulary_ref": "whiskey_flavor_wheel"
+      "vocabulary_ref": "whiskey_flavor_wheel",
+      "min_confidence": 0.3
     },
     "aroma_evolution": {
       "type": "string",
@@ -1456,7 +1559,8 @@
           "deep brown",
           "dark mahogany"
         ]
-      }
+      },
+      "min_confidence": 0.3
     },
     "experience_level": {
       "type": "string",
@@ -1566,7 +1670,8 @@
           "enormous",
           "huge flavor"
         ]
-      }
+      },
+      "min_confidence": 0.3
     },
     "maturation_notes": {
       "type": "string",
@@ -1574,7 +1679,8 @@
     },
     "nose_description": {
       "type": "string",
-      "description": "Full description of the AROMA/NOSE of the whiskey. This is what you smell before tasting. Look for sections labeled 'Nose', 'Aroma', 'On the nose', 'Bouquet'. Include the full descriptive text."
+      "description": "Full description of the AROMA/NOSE of the whiskey. This is what you smell before tasting. Look for sections labeled 'Nose', 'Aroma', 'On the nose', 'Bouquet'. Include the full descriptive text.",
+      "min_confidence": 0.3
     },
     "secondary_aromas": {
       "type": "array",
@@ -1598,7 +1704,8 @@
         ]
       ],
       "description": "List of SECONDARY/BACKGROUND aroma notes. These emerge after the primary notes, often more subtle. Use terminology from the whiskey flavor wheel where applicable.",
-      "vocabulary_ref": "whiskey_flavor_wheel"
+      "vocabulary_ref": "whiskey_flavor_wheel",
+      "min_confidence": 0.3
     },
     "color_description": {
       "type": "string",
@@ -1611,7 +1718,8 @@
         "honey gold",
         "burnished copper"
       ],
-      "description": "Color of the whiskey as described. Look for color terms in tasting notes. Common descriptors: gold, amber, copper, mahogany, straw, honey."
+      "description": "Color of the whiskey as described. Look for color terms in tasting notes. Common descriptors: gold, amber, copper, mahogany, straw, honey.",
+      "min_confidence": 0.3
     },
     "primary_intensity": {
       "type": "integer",
@@ -1699,11 +1807,13 @@
           "incredible nose",
           "huge aromatics"
         ]
-      }
+      },
+      "min_confidence": 0.3
     },
     "finish_description": {
       "type": "string",
-      "description": "Full description of the FINISH/AFTERTASTE. This is what lingers after swallowing. Look for sections labeled 'Finish', 'Aftertaste', 'The finish'. Include the full descriptive text."
+      "description": "Full description of the FINISH/AFTERTASTE. This is what lingers after swallowing. Look for sections labeled 'Finish', 'Aftertaste', 'The finish'. Include the full descriptive text.",
+      "min_confidence": 0.3
     },
     "non_chill_filtered": {
       "type": "boolean",
@@ -1724,11 +1834,13 @@
         "nose_description",
         "finish_description"
       ],
-      "description": "Overall complexity assessment on a scale of 1-10, where 1 is very simple and 10 is extremely nuanced. Anchors: 1=one-dimensional, 3=simple/limited depth, 5=moderate complexity, 7=complex/many layers, 9=highly complex/profound, 10=extraordinary/endless layers."
+      "description": "Overall complexity assessment on a scale of 1-10, where 1 is very simple and 10 is extremely nuanced. Anchors: 1=one-dimensional, 3=simple/limited depth, 5=moderate complexity, 7=complex/many layers, 9=highly complex/profound, 10=extraordinary/endless layers.",
+      "min_confidence": 0.3
     },
     "palate_description": {
       "type": "string",
-      "description": "Full description of the TASTE/PALATE. This is what you taste when drinking. Look for sections labeled 'Palate', 'Taste', 'On the palate', 'Flavor'. Include the full descriptive text."
+      "description": "Full description of the TASTE/PALATE. This is what you taste when drinking. Look for sections labeled 'Palate', 'Taste', 'On the palate', 'Flavor'. Include the full descriptive text.",
+      "min_confidence": 0.3
     },
     "price_quality_ratio": {
       "type": "integer",
@@ -1742,7 +1854,8 @@
       ],
       "derive_from": [],
       "description": "Value for money rating on a scale of 1-10, where 1 is poor value and 10 is exceptional value.",
-      "derivation_possible": false
+      "derivation_possible": false,
+      "min_confidence": 0.3
     },
     "mid_palate_evolution": {
       "type": "string",
@@ -2422,11 +2535,17 @@
   "confidence_rules": {
     "description": "Rules for assigning confidence scores to extracted fields.",
     "explicitly_stated": {
-      "range": [0.95, 1.0],
+      "range": [
+        0.95,
+        1.0
+      ],
       "description": "Value is directly and unambiguously stated in the source text."
     },
     "inferred_from_context": {
-      "range": [0.6, 0.8],
+      "range": [
+        0.6,
+        0.8
+      ],
       "description": "Value is inferred from context but not explicitly stated. Examples: mash_bill inferred from category, single_cask/cask_strength inferred from ABV or label clues.",
       "examples": [
         "mash_bill: inferring '100% malted barley' from 'Single Malt' category → confidence 0.7, not 1.0",
@@ -2435,9 +2554,13 @@
       ]
     },
     "derived_ratings": {
-      "range": [0.6, 0.85],
+      "range": [
+        0.6,
+        0.85
+      ],
       "description": "Numeric ratings derived from prose descriptions. Never 1.0 since derivation involves interpretation.",
       "calibration_note": "Use keyword_mappings as anchor points. If the prose keyword maps to level N, the derived rating should be N (not N+1). Only use intensity amplifiers/reducers to adjust ±1."
     }
-  }
+  },
+  "search_disambiguation_term": "whisky"
 }

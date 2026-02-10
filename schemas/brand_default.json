@@ -1,0 +1,180 @@
+{
+  "search_disambiguation_term": "distillery brand",
+  "fields": {
+    "is_ndp": {
+      "type": "boolean",
+      "required": false,
+      "description": "Whether this is a Non-Distiller Producer that sources all distillate",
+      "extraction_hints": [
+        "Sources whiskey from",
+        "does not own a distillery",
+        "NDP"
+      ]
+    },
+    "region": {
+      "type": "string",
+      "required": false,
+      "description": "Region within country (e.g., Kentucky, Speyside, Islay)",
+      "extraction_hints": [
+        "Regional location",
+        "distillery location"
+      ]
+    },
+    "country": {
+      "type": "string",
+      "required": false,
+      "description": "Country of origin where the brand is based",
+      "extraction_hints": [
+        "Country of production",
+        "headquarters location"
+      ]
+    },
+    "brand_type": {
+      "type": "string",
+      "required": false,
+      "description": "Business model classification: producer, independent_bottler, ndp, craft, conglomerate",
+      "extraction_hints": [
+        "Independent bottler",
+        "distillery",
+        "non-distiller producer"
+      ]
+    },
+    "brand_story": {
+      "type": "string",
+      "required": false,
+      "description": "History and heritage of the brand, founding story, key milestones",
+      "extraction_hints": [
+        "Look for About Us sections",
+        "History pages",
+        "Brand heritage descriptions"
+      ]
+    },
+    "founded_year": {
+      "type": "integer",
+      "required": false,
+      "description": "Year the brand was founded or established",
+      "extraction_hints": [
+        "Look for founding year",
+        "established in",
+        "since XXXX"
+      ]
+    },
+    "parent_company": {
+      "type": "string",
+      "required": false,
+      "description": "Corporate parent company (e.g., Beam Suntory, Diageo, LVMH)",
+      "extraction_hints": [
+        "Owned by",
+        "subsidiary of",
+        "parent company"
+      ]
+    },
+    "owns_distillery": {
+      "type": "boolean",
+      "required": false,
+      "description": "Whether the brand owns production/distillery facilities",
+      "extraction_hints": [
+        "Owns distillery",
+        "production facility"
+      ]
+    },
+    "official_website": {
+      "type": "string",
+      "required": false,
+      "description": "Official brand website URL",
+      "extraction_hints": [
+        "Official site link",
+        "brand homepage"
+      ]
+    },
+    "owned_distilleries": {
+      "type": "array",
+      "required": false,
+      "description": "List of distillery names owned by this brand",
+      "extraction_hints": [
+        "Distilleries operated",
+        "production sites"
+      ]
+    },
+    "headquarters_country": {
+      "type": "string",
+      "required": false,
+      "description": "Country where corporate headquarters is located",
+      "extraction_hints": [
+        "Headquartered in",
+        "based in"
+      ]
+    }
+  },
+  "quality_gates": {
+    "partial_fields": [
+      "name",
+      "country"
+    ],
+    "baseline_fields": [
+      "name",
+      "country",
+      "brand_story",
+      "founded_year"
+    ],
+    "enriched_fields": [
+      "name",
+      "country",
+      "brand_story",
+      "founded_year",
+      "official_website",
+      "parent_company"
+    ],
+    "skeleton_fields": [
+      "name"
+    ]
+  },
+  "pipeline_config": {
+    "max_sources": 5,
+    "max_searches": 4,
+    "max_time_seconds": 120
+  },
+  "image_extraction": {
+    "enabled": true,
+    "target_types": [
+      "logo",
+      "distillery",
+      "headquarters"
+    ],
+    "min_dimensions": {
+      "width": 200,
+      "height": 200
+    },
+    "extraction_hints": [
+      "Brand logo",
+      "distillery photo",
+      "facility image"
+    ]
+  },
+  "search_templates": [
+    {
+      "priority": 10,
+      "template_name": "official_site",
+      "search_template": "{brand_name} official website distillery",
+      "expected_source_type": "official_site"
+    },
+    {
+      "priority": 20,
+      "template_name": "brand_info",
+      "search_template": "{brand_name} {country} whiskey brand history",
+      "expected_source_type": "official_site"
+    },
+    {
+      "priority": 30,
+      "template_name": "wikipedia",
+      "search_template": "{brand_name} whiskey wikipedia",
+      "expected_source_type": "wikipedia"
+    },
+    {
+      "priority": 40,
+      "template_name": "industry_db",
+      "search_template": "{brand_name} distillery whisky advocate",
+      "expected_source_type": "industry_database"
+    }
+  ]
+}
