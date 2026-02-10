@@ -217,6 +217,14 @@
                         "type": "object",
                         "additionalProperties": {},
                         "description": "Summary statistics for this entity extraction"
+                    },
+                    "confidence": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 1.0,
+                        "minimum": 0.0,
+                        "nullable": true,
+                        "description": "Overall confidence for this product (0.0–1.0, mean of field_confidences)"
                     }
                 },
                 "required": [
@@ -244,6 +252,14 @@
                         "additionalProperties": {},
                         "nullable": true,
                         "description": "Top-level schema metadata (confidence_rules, derivation_instructions) for prompt injection"
+                    },
+                    "temperature": {
+                        "type": "number",
+                        "format": "double",
+                        "maximum": 2.0,
+                        "minimum": 0.0,
+                        "nullable": true,
+                        "description": "LLM temperature (0.0–2.0). Lower values are more deterministic."
                     }
                 }
             },
@@ -376,6 +392,18 @@
                         "nullable": true,
                         "description": "Machine-readable error code"
                     },
+                    "processing_time_ms": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true,
+                        "description": "Wall-clock time for the extraction in milliseconds"
+                    },
+                    "token_usage": {
+                        "type": "object",
+                        "additionalProperties": {},
+                        "nullable": true,
+                        "description": "Token consumption: prompt_tokens, completion_tokens, total_tokens"
+                    },
                     "hints_provided": {
                         "type": "boolean",
                         "default": false,
@@ -439,6 +467,16 @@
                         "format": "uri",
                         "nullable": true,
                         "description": "Optional source URL where content was obtained"
+                    },
+                    "headings": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Page headings for structural context (newline-separated)"
+                    },
+                    "truncated": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Whether the content was truncated before sending"
                     }
                 },
                 "required": [
