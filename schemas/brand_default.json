@@ -5,105 +5,67 @@
       "type": "boolean",
       "required": false,
       "description": "Whether this is a Non-Distiller Producer that sources all distillate",
-      "extraction_hints": [
-        "Sources whiskey from",
-        "does not own a distillery",
-        "NDP"
-      ]
+      "extraction_hint": "Sources whiskey from; does not own a distillery; NDP"
     },
     "region": {
       "type": "string",
       "required": false,
       "description": "Region within country (e.g., Kentucky, Speyside, Islay)",
-      "extraction_hints": [
-        "Regional location",
-        "distillery location"
-      ]
+      "extraction_hint": "Regional location; distillery location"
     },
     "country": {
       "type": "string",
       "required": false,
       "description": "Country of origin where the brand is based",
-      "extraction_hints": [
-        "Country of production",
-        "headquarters location"
-      ]
+      "extraction_hint": "Country of production; headquarters location"
     },
     "brand_type": {
       "type": "string",
       "required": false,
       "description": "Business model classification: producer, independent_bottler, ndp, craft, conglomerate",
-      "extraction_hints": [
-        "Independent bottler",
-        "distillery",
-        "non-distiller producer"
-      ]
+      "extraction_hint": "Independent bottler; distillery; non-distiller producer"
     },
     "brand_story": {
       "type": "string",
       "required": false,
       "description": "History and heritage of the brand, founding story, key milestones",
-      "extraction_hints": [
-        "Look for About Us sections",
-        "History pages",
-        "Brand heritage descriptions"
-      ]
+      "extraction_hint": "Look for About Us sections; History pages; Brand heritage descriptions"
     },
     "founded_year": {
       "type": "integer",
       "required": false,
       "description": "Year the brand was founded or established",
-      "extraction_hints": [
-        "Look for founding year",
-        "established in",
-        "since XXXX"
-      ]
+      "extraction_hint": "Look for founding year; established in; since XXXX"
     },
     "parent_company": {
       "type": "string",
       "required": false,
       "description": "Corporate parent company (e.g., Beam Suntory, Diageo, LVMH)",
-      "extraction_hints": [
-        "Owned by",
-        "subsidiary of",
-        "parent company"
-      ]
+      "extraction_hint": "Owned by; subsidiary of; parent company"
     },
     "owns_distillery": {
       "type": "boolean",
       "required": false,
       "description": "Whether the brand owns production/distillery facilities",
-      "extraction_hints": [
-        "Owns distillery",
-        "production facility"
-      ]
+      "extraction_hint": "Owns distillery; production facility"
     },
     "official_website": {
       "type": "string",
       "required": false,
       "description": "Official brand website URL",
-      "extraction_hints": [
-        "Official site link",
-        "brand homepage"
-      ]
+      "extraction_hint": "Official site link; brand homepage"
     },
     "owned_distilleries": {
       "type": "array",
       "required": false,
       "description": "List of distillery names owned by this brand",
-      "extraction_hints": [
-        "Distilleries operated",
-        "production sites"
-      ]
+      "extraction_hint": "Distilleries operated; production sites"
     },
     "headquarters_country": {
       "type": "string",
       "required": false,
       "description": "Country where corporate headquarters is located",
-      "extraction_hints": [
-        "Headquartered in",
-        "based in"
-      ]
+      "extraction_hint": "Headquartered in; based in"
     }
   },
   "quality_gates": {
@@ -145,11 +107,7 @@
       "width": 200,
       "height": 200
     },
-    "extraction_hints": [
-      "Brand logo",
-      "distillery photo",
-      "facility image"
-    ]
+    "extraction_hint": "Brand logo; distillery photo; facility image"
   },
   "search_templates": [
     {

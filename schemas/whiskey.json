@@ -104,7 +104,6 @@
         ]
       ],
       "description": "Competition awards, medals, and accolades. Extract any awards mentioned including competition name, year, medal type, and score if available. Awards are OPTIONAL - never required for any status level.",
-      "extraction_prompt": "Extract any competition awards mentioned. For each award, capture: competition name (e.g., IWSC, San Francisco World Spirits Competition), year awarded, medal type (Gold, Silver, Bronze, Double Gold, etc.), and numeric score if provided.",
       "extraction_hint": "Each award MUST be a structured object with keys: competition (string), year (integer), medal (string), and optionally score (number) and category (string). Do NOT return flat strings like '2024 IWSC Gold'. Return [{\"competition\": \"IWSC\", \"year\": 2024, \"medal\": \"Gold\"}] instead.",
       "required_for_status": null
     },
@@ -150,7 +149,6 @@
       ],
       "description": "Product images. At least one image is REQUIRED for BASELINE status. Extract any product images found including bottle shots, labels, and packaging.",
       "min_required": 1,
-      "extraction_prompt": "Extract URLs of product images. Prioritize: 1) Clear bottle shots, 2) Label close-ups, 3) Packaging images. Avoid lifestyle/marketing images unless no product shots available.",
       "required_for_baseline": true
     },
     "peated": {
