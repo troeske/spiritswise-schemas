@@ -1,9 +1,15 @@
 # Integration Alignment Spec — Crawler ↔ AI Enhancement Service
 
-**Version:** 1.0
+**Version:** 1.1
 **Date:** 2026-02-10
 **Shared Schemas Repo:** `troeske/spiritswise-schemas` (v1.1.0)
 **Scope:** Align the crawler (`spiritswise-web-crawler`) and AI Enhancement Service (`spiritswise-ai-enhancement-service`) on the shared schema format and the `/api/v2/extract/` contract.
+
+> **v1.1 — AI Service Review Notes**
+>
+> This version includes feedback from the AI service codebase audit. Each section
+> has an `[AI SERVICE REVIEW]` annotation where the original proposal was confirmed,
+> corrected, or rejected with rationale. See Section 7 for the revised priority table.
 
 ---
 
@@ -17,9 +23,15 @@ Three different key names exist for the same concept: per-field instructions for
 |-----|--------|------|---------|
 | `extraction_hint` | whiskey (8 fields), port_wine (52 fields) | `string` | AI service prompt builder |
 | `extraction_hints` | brand_default (11 fields) | `array[string]` | Nobody — AI service reads `extraction_hint` |
-| `extraction_prompt` | Local crawler whiskey (some fields), local port_wine (52 fields) | `string` | Nobody — was the old key name, never read by code |
+| `extraction_prompt` | Local crawler whiskey (some fields), local port_wine (52 fields) | `string` | AI service prompt builder (fallback — reads `extraction_hint` OR `extraction_prompt`) |
 
 **Decision:** Standardize on **`extraction_hint`** (singular, string). This is what the AI service prompt builder reads.
+
+> **[AI SERVICE REVIEW]:** Agreed. The prompt builder reads `extraction_hint` with `extraction_prompt` as a fallback:
+> ```python
+> hint = field.get("extraction_hint") or field.get("extraction_prompt")
+> ```
+> Standardizing on `extraction_hint` is correct. No AI service code changes needed — A-1.1a confirmed, A-1.1b removed (see below).
 
 #### Owner: Shared Schemas Repo
 
@@ -40,10 +52,10 @@ Three different key names exist for the same concept: per-field instructions for
 
 #### Owner: AI Service
 
-| Task | File | Change |
-|------|------|--------|
-| A-1.1a | Prompt builder | Confirm it reads `extraction_hint` (singular, string). No change expected. |
-| A-1.1b | Schema loader | If brand schemas are loaded, handle both `extraction_hint` (new) and `extraction_hints` (legacy) during migration window, then drop `extraction_hints` support. |
+| Task | File | Change | Status |
+|------|------|--------|--------|
+| A-1.1a | Prompt builder | Confirm it reads `extraction_hint` (singular, string). | **CONFIRMED — no change needed.** Reads `extraction_hint` with `extraction_prompt` fallback. |
+| ~~A-1.1b~~ | ~~Schema loader~~ | ~~Handle both `extraction_hint` and `extraction_hints` during migration window.~~ | **REMOVED — not needed.** AI service has no schema loader. Schemas come via API request. Once S-1.1a standardizes the shared repo, all schemas will use `extraction_hint`. |
 
 ---
 
@@ -60,6 +72,8 @@ No callers outside the `SchemaBuilder` class and its tests reference this method
 | C-1.2a | `crawler/services/schema_builder.py` | Delete `get_extraction_hints()` (L155-170) and `aget_extraction_hints()` (L349-351). Dead code — the top-level key it reads doesn't exist. |
 | C-1.2b | `crawler/tests/unit/test_schema_builder.py` | Delete `test_get_extraction_hints_returns_hints` and `test_get_extraction_hints_empty_for_unknown`. |
 
+> **[AI SERVICE REVIEW]:** Agreed. Pure crawler-side cleanup.
+
 ---
 
 ## 2. OpenAPI Contract Gaps
@@ -70,24 +84,30 @@ The OpenAPI spec (`openapi/ai-enhancement-service.json`) defines the `/api/v2/ex
 
 The crawler sends these fields that the OpenAPI spec does not define. They either need to be added to the spec (if the AI service uses them) or removed from the crawler (if it doesn't).
 
-| Field | Sent by crawler | Purpose | Recommendation |
-|-------|----------------|---------|----------------|
-| `source_data.headings` | String (newline-joined page headings) | Gives AI context about page structure | **Add to spec** — useful for extraction quality |
-| `source_data.truncated` | Boolean (true when content was truncated) | Tells AI that content is incomplete | **Add to spec** — AI should know when context is partial |
-| `options.response_format` | `"json"` (conflict resolution only) | Forces JSON output from AI | **Add to spec** — conflict resolution needs structured output |
-| `options.temperature` | `0.1` (conflict resolution only) | Low temp for deterministic decisions | **Add to spec** — useful for resolution consistency |
+| Field | Sent by crawler | Purpose | Recommendation | AI Service Review |
+|-------|----------------|---------|----------------|-------------------|
+| `source_data.headings` | String (newline-joined page headings) | Gives AI context about page structure | **Add to spec** — useful for extraction quality | **AGREED** |
+| `source_data.truncated` | Boolean (true when content was truncated) | Tells AI that content is incomplete | **Add to spec** — AI should know when context is partial | **AGREED** |
+| `options.response_format` | `"json"` (conflict resolution only) | Forces JSON output from AI | ~~Add to spec~~ | **REJECTED — see below** |
+| `options.temperature` | `0.1` (conflict resolution only) | Low temp for deterministic decisions | **Add to spec** — formalize what already works | **AGREED (already works)** |
+
+> **[AI SERVICE REVIEW — `options.response_format`]:** Rejected. OpenAI provider hardcodes `{"type": "json_object"}` internally. Anthropic provider doesn't use this parameter. JSON output is an implementation detail of each provider, not a caller-controlled option. Exposing it creates a false contract — the caller thinks they're controlling the format, but the provider ignores it or already does it.
+>
+> **[AI SERVICE REVIEW — `options.temperature`]:** Already works via undocumented passthrough. Both providers read `request.options.get("temperature", 0.1)`. Formalizing it in the serializer just documents what already works.
 
 #### Owner: AI Service
 
-| Task | File | Change |
-|------|------|--------|
-| A-2.1a | `SourceData` serializer | Add optional `headings` field (`string`, nullable). Add optional `truncated` field (`boolean`, default `false`). |
-| A-2.1b | `ExtractionOptions` serializer | Add optional `response_format` field (`string`, nullable, enum: `["json"]`). Add optional `temperature` field (`number`, nullable, 0.0–2.0). |
-| A-2.1c | `openapi/ai-enhancement-service.json` | Update `SourceData` and `ExtractionOptions` schemas to match A-2.1a/b. |
+| Task | File | Change | Status |
+|------|------|--------|--------|
+| A-2.1a | `SourceData` serializer | Add optional `headings` field (`string`, nullable). Add optional `truncated` field (`boolean`, default `false`). | **ACCEPTED** |
+| A-2.1b | `ExtractionOptions` serializer | Add optional `temperature` field (`number`, nullable, 0.0–2.0). | **ACCEPTED (temperature only, not response_format)** |
+| A-2.1c | `openapi/ai-enhancement-service.json` | Regenerate after A-2.1a/b. | **ACCEPTED** |
 
 #### Owner: Crawler
 
-No changes — crawler already sends these fields.
+| Task | File | Change |
+|------|------|--------|
+| C-2.1a | `crawler/services/ai_client_v2.py` | Stop sending `options.response_format`. It is ignored by the AI service — providers handle output format internally. |
 
 ---
 
@@ -100,6 +120,8 @@ These fields exist in the spec but the crawler never sends them. They represent 
 | `structured_hints` | Nullable object — pre-extracted deterministic data | **Not sent** — crawler merges deterministic data client-side after AI call | **P1 — see Section 3** |
 | `options.schema_metadata` | Nullable object — top-level schema metadata (`confidence_rules`, `derivation_instructions`) | **Not sent** — these keys live in schema but aren't forwarded | **P2** |
 | `preferred_provider` | Enum: `openai`, `anthropic`, null | **Not sent** — crawler doesn't select provider | **P3 — nice to have** |
+
+> **[AI SERVICE REVIEW]:** Agreed on priorities. All three are already implemented and functional on the AI service side — this is purely crawler adoption work.
 
 #### Owner: Crawler (when ready to adopt)
 
@@ -115,33 +137,48 @@ These fields exist in the spec but the crawler never sends them. They represent 
 
 The crawler reads these fields from the response, but the OpenAPI spec doesn't guarantee them.
 
-| Field | Crawler reads | Purpose | Recommendation |
-|-------|--------------|---------|----------------|
-| `processing_time_ms` | `float` | Latency tracking, logging | **Add to spec** |
-| `token_usage` | `object` (`input_tokens`, `output_tokens`) | Cost tracking | **Add to spec** |
-| `is_list_page` | `boolean` | List page detection for multi-product logic | **Add to spec** |
-| `products[].confidence` | `float` (0.0–1.0) | Per-product overall confidence | **Add to spec** |
-| `products[].product_type` | `string` | Product type classification by AI | **Add to spec** |
+| Field | Crawler reads | Purpose | Recommendation | AI Service Review |
+|-------|--------------|---------|----------------|-------------------|
+| `processing_time_ms` | `float` | Latency tracking, logging | **Add to spec** | **AGREED** — already tracked internally as `latency_ms` in `ExtractionResult`, just not exposed |
+| `token_usage` | `object` (`input_tokens`, `output_tokens`) | Cost tracking | **Add to spec** | **AGREED** — already tracked internally as `TokenUsage` (`prompt_tokens`, `completion_tokens`, `total_tokens`), just not serialized |
+| `is_list_page` | `boolean` | List page detection for multi-product logic | ~~Add to spec~~ | **REJECTED — see below** |
+| `products[].confidence` | `float` (0.0–1.0) | Per-product overall confidence | **Add to spec** | **AGREED** — can be computed as mean of `field_confidences` |
+| `products[].product_type` | `string` | Product type classification by AI | ~~Add to spec~~ | **REJECTED — see below** |
+
+> **[AI SERVICE REVIEW — `is_list_page`]:** Rejected. This is a crawling/page-structure concept, not an extraction concept. The AI service returns `is_multi_product` (whether the AI detected multiple products in the content). Whether the page is a "list page" is the crawler's determination from its own page analysis, URL patterns, etc. The AI shouldn't be classifying page types.
+>
+> **[AI SERVICE REVIEW — `products[].product_type`]:** Rejected. This field was **intentionally removed** in the V2 architecture. The service is product-type agnostic by design — the caller sends the schema and already knows the product type. Re-adding it contradicts the V2 principle. The crawler should use its own `product_type` value, not ask the AI to echo it back.
 
 #### Owner: AI Service
 
-| Task | File | Change |
-|------|------|--------|
-| A-2.3a | `ExtractionResponse` serializer | Add optional fields: `processing_time_ms` (`number`), `token_usage` (`object`, nullable with `input_tokens`/`output_tokens`), `is_list_page` (`boolean`, default `false`). |
-| A-2.3b | `ExtractedProduct` serializer | Add optional fields: `confidence` (`number`, 0.0–1.0), `product_type` (`string`, nullable). |
-| A-2.3c | `openapi/ai-enhancement-service.json` | Update `ExtractionResponse` and `ExtractedProduct` schemas to match A-2.3a/b. |
+| Task | File | Change | Status |
+|------|------|--------|--------|
+| A-2.3a | `ExtractionResponse` serializer | Add optional fields: `processing_time_ms` (`number`), `token_usage` (`object`, nullable with `prompt_tokens`/`completion_tokens`/`total_tokens`). | **ACCEPTED** |
+| A-2.3b | `ExtractedProduct` serializer | Add optional field: `confidence` (`number`, 0.0–1.0). | **ACCEPTED** |
+| A-2.3c | `openapi/ai-enhancement-service.json` | Regenerate after A-2.3a/b. | **ACCEPTED** |
+
+> **Note on `token_usage` field naming:** The AI service tracks `prompt_tokens`/`completion_tokens`/`total_tokens` internally (matching OpenAI/Anthropic SDK naming). The spec proposed `input_tokens`/`output_tokens`. The response will use the internal naming (`prompt_tokens`, `completion_tokens`, `total_tokens`) for consistency with provider SDKs. The crawler should adapt its `_parse_response()` accordingly.
 
 #### Owner: Crawler
 
 | Task | File | Change |
 |------|------|--------|
-| C-2.3a | `crawler/services/ai_client_v2.py` | Add defensive defaults for all fields in `_parse_response()` — already done via `.get()` with defaults. No code change needed, but add a comment referencing the OpenAPI field names. |
+| C-2.3a | `crawler/services/ai_client_v2.py` | Update `_parse_response()` to read `token_usage.prompt_tokens`/`completion_tokens`/`total_tokens` (not `input_tokens`/`output_tokens`). |
+| C-2.3b | `crawler/services/ai_client_v2.py` | Remove reads of `is_list_page` and `products[].product_type` from response parsing. Use `is_multi_product` for multi-product detection. Use crawler's own `product_type` value. |
 
 ---
 
-## 3. Structured Hints Integration (P1 Opportunity)
+## 3. Structured Hints Integration
 
-The biggest untapped integration feature. The crawler already runs `StructuredDataExtractor` to deterministically extract data from JSON-LD, Open Graph tags, spec tables, and definition lists — **before** calling the AI. Currently this data is merged client-side after the AI response. The spec supports sending it **with** the request as `structured_hints` so the AI can confirm, override, or extend them.
+> **[AI SERVICE REVIEW]:** This section describes the structured hints feature as a "P1 opportunity" to be built. **It is already fully implemented on the AI service side.** The only work is on the crawler side — start sending the hints.
+
+### Already implemented in AI service:
+
+- `structured_hints` field in `ExtractionRequestSerializer` with validation (50KB max, valid keys: `json_ld`, `open_graph`, `spec_table`, `meta_tags`, `source_confidence`)
+- `build_structured_hints_section()` in `v2_extraction_prompts.py` formats hints into LLM prompt
+- `hint_tracker.py` computes `hints_confirmed`/`hints_overridden`/`hints_extended` by comparing AI output against provided hints
+- Response serializer returns all three counters
+- Both OpenAI and Anthropic providers pass hints through to prompt formatting
 
 ### Current flow (client-side merge):
 ```
@@ -175,10 +212,10 @@ deterministic_data + ai_data → QualityAwareMerger → final_data
 
 #### Owner: AI Service
 
-| Task | File | Change |
-|------|------|--------|
-| A-3a | Extraction view | When `structured_hints` is present, inject them into the prompt as pre-extracted values the AI should confirm/override. |
-| A-3b | Response builder | Populate `hints_confirmed`, `hints_overridden`, `hints_extended` counters by comparing AI output against provided hints. |
+| Task | File | Change | Status |
+|------|------|--------|--------|
+| ~~A-3a~~ | ~~Extraction view~~ | ~~Inject hints into prompt~~ | **ALREADY IMPLEMENTED — no work needed.** |
+| ~~A-3b~~ | ~~Response builder~~ | ~~Populate hint counters~~ | **ALREADY IMPLEMENTED — no work needed.** |
 
 #### Owner: Crawler (response handling)
 
@@ -195,10 +232,14 @@ The crawler's `resolve_field_conflict()` method reuses `/api/v2/extract/` for co
 This works but is a misuse of the extraction endpoint — it's sending a prompt, not source content, and expecting a structured resolution, not extracted products.
 
 ### Options:
-1. **Formalize in current endpoint** — add `response_format` and `temperature` to `ExtractionOptions` (Section 2.1). Minimum change.
+1. **Formalize in current endpoint** — add `temperature` to `ExtractionOptions` (Section 2.1). Minimum change.
 2. **New endpoint** — `POST /api/v2/resolve-conflict/` with its own request/response schema. Cleaner but more work.
 
 **Recommendation:** Option 1 for now. The conflict resolution is a low-volume operation (only triggered when two sources disagree on an identity field). A dedicated endpoint can come later if usage grows.
+
+> **[AI SERVICE REVIEW]:** Agreed with Option 1. `temperature` will be formalized (A-2.1b). `response_format` is rejected — providers handle output format internally. The crawler should stop sending `response_format` (C-2.1a).
+>
+> Note: The crawler sends `type: "text"` for conflict resolution, but the AI service `TypeEnum` only accepts `cleaned_text`, `structured_html`, `raw_html`. The crawler should send `type: "cleaned_text"` instead.
 
 #### Owner: AI Service
 
@@ -206,29 +247,45 @@ Tasks A-2.1b and A-2.1c cover this.
 
 #### Owner: Crawler
 
-No changes needed — already sends these fields.
+| Task | File | Change |
+|------|------|--------|
+| C-4a | `crawler/services/ai_client_v2.py` `resolve_field_conflict()` | Change `type: "text"` to `type: "cleaned_text"`. Stop sending `options.response_format`. |
 
 ---
 
 ## 5. TypeEnum Deployed vs Spec
 
-The OpenAPI spec defines `TypeEnum` as `["cleaned_text", "structured_html", "raw_html"]`. The deployed VPS (as of 2026-02-10) only accepts `raw_html` — the other two return 400.
+~~The OpenAPI spec defines `TypeEnum` as `["cleaned_text", "structured_html", "raw_html"]`. The deployed VPS (as of 2026-02-10) only accepts `raw_html` — the other two return 400.~~
+
+> **[AI SERVICE REVIEW]:** This claim is **incorrect**. The AI service serializer accepts all three types:
+> ```python
+> TYPE_CHOICES = [
+>     ("cleaned_text", "Cleaned Text"),
+>     ("structured_html", "Structured HTML"),
+>     ("raw_html", "Raw HTML"),
+> ]
+> ```
+> All three pass validation. There is no code that rejects `cleaned_text` or `structured_html`. If the crawler received 400 errors, the cause was elsewhere (authentication, content format, missing required fields, etc.) — not the type enum.
+>
+> **Task A-5a is removed.** No fix needed.
 
 #### Owner: AI Service
 
-| Task | File | Change |
-|------|------|--------|
-| A-5a | `SourceData` serializer / view | Accept `cleaned_text` and `structured_html` content types as defined in the spec. The content preprocessing strategy may differ by type (e.g., `cleaned_text` needs no further cleaning, `raw_html` may need preprocessing). |
+~~| Task | File | Change |~~
+~~|------|------|--------|~~
+~~| A-5a | `SourceData` serializer / view | Accept `cleaned_text` and `structured_html` content types as defined in the spec. |~~
+
+**No changes needed.**
 
 #### Owner: Crawler
 
-No changes — crawler already sends the correct `ContentType` enum values. Once A-5a is deployed, all three types will work.
+| Task | File | Change |
+|------|------|--------|
+| C-5a | Debug investigation | If 400 errors occur when sending `cleaned_text`, capture the full error response body. The issue is likely missing required fields or malformed payload, not the type enum. |
 
 ---
 
 ## 6. Schema Consumption Strategy
-
-Both services need to consume schemas from the shared repo. The mechanism differs.
 
 ### Crawler
 
@@ -245,31 +302,41 @@ The crawler loads schemas into `ProductTypeSchema` Django model via `python mana
 
 ### AI Enhancement Service
 
-The AI service reads schemas for prompt construction and field validation.
+> **[AI SERVICE REVIEW]:** The AI service does **not** load schemas from files. It receives the full schema in every API request from the caller. The `fixtures/` files in the AI service repo are **test data only** (used by E2E tests). There is no schema loader and none is needed.
+>
+> The schema is a required field in the request body:
+> ```python
+> if not schema:
+>     raise ValueError("Schema is required but was not provided.")
+> ```
+>
+> **Tasks A-6a and A-6b are removed.** The architecture is API-driven, not file-driven.
 
-**Strategy:** Same shared repo, consumed directly or as a pip-installable package.
+~~#### Owner: AI Service~~
 
-#### Owner: AI Service
+~~| Task | File | Change |~~
+~~|------|------|--------|~~
+~~| A-6a | Schema loader | Read schemas from shared repo path. |~~
+~~| A-6b | Dependency | Add `spiritswise-schemas` as a dependency. |~~
 
-| Task | File | Change |
-|------|------|--------|
-| A-6a | Schema loader | Read schemas from shared repo path. Accept both raw JSON format (from shared repo) and any internal format. |
-| A-6b | Dependency | Add `spiritswise-schemas` as a dependency (same mechanism as crawler). |
+**No changes needed.** AI service receives schemas via API. Test fixtures can optionally be synced from the shared repo but this is not a functional requirement.
 
 ---
 
-## 7. Implementation Priority
+## 7. Implementation Priority (Revised)
 
-| Priority | Tasks | Rationale |
-|----------|-------|-----------|
-| **P0 — Schema sync** | S-1.1a, C-1.1a–d, A-1.1a | Eliminate key name inconsistencies. Prerequisite for everything else. |
-| **P0 — TypeEnum fix** | A-5a | Unblocks E2E testing — crawler sends `cleaned_text` which VPS rejects. |
-| **P1 — OpenAPI alignment** | A-2.1a–c, A-2.3a–c | Formalize fields both sides already use. No behavior change, just contract accuracy. |
-| **P1 — Dead code cleanup** | C-1.2a–b | Remove dead `get_extraction_hints()` method. |
-| **P2 — Structured hints** | C-3a–f, A-3a–b | Biggest quality improvement opportunity. Requires both sides. |
-| **P2 — Schema metadata** | C-2.2b | Forward `confidence_rules`/`derivation_instructions` to AI service. |
-| **P3 — Provider selection** | C-2.2c | Nice to have — allows crawler to prefer Anthropic vs OpenAI per request. |
-| **P3 — Conflict endpoint** | Future | Dedicated endpoint for field conflict resolution. Low priority. |
+| Priority | Tasks | Rationale | Status |
+|----------|-------|-----------|--------|
+| **P0 — Schema sync** | S-1.1a, C-1.1a–d | Eliminate key name inconsistencies. Prerequisite for everything else. | AI service confirmed — no AI changes needed |
+| ~~P0 — TypeEnum fix~~ | ~~A-5a~~ | ~~Unblocks E2E testing~~ | **REMOVED — all three types already accepted. Crawler should debug 400 errors separately.** |
+| **P1 — OpenAPI alignment (request)** | A-2.1a–c | Add `headings`, `truncated`, `temperature` to spec. | AI service work needed |
+| **P1 — OpenAPI alignment (response)** | A-2.3a–c | Expose `processing_time_ms`, `token_usage`, per-product `confidence`. | AI service work needed |
+| **P1 — Dead code cleanup** | C-1.2a–b | Remove dead `get_extraction_hints()` method. | Crawler-only |
+| **P1 — Crawler contract fixes** | C-2.1a, C-2.3b, C-4a | Stop sending `response_format`. Fix `type: "text"` → `"cleaned_text"`. Remove reads of `is_list_page`/`product_type`. | Crawler-only |
+| **P2 — Structured hints adoption** | C-3a–f | Start sending hints. **AI service side already fully implemented.** | Crawler-only |
+| **P2 — Schema metadata** | C-2.2b | Forward `confidence_rules`/`derivation_instructions` to AI service. | Crawler-only |
+| **P3 — Provider selection** | C-2.2c | Nice to have — allows crawler to prefer Anthropic vs OpenAI per request. | Crawler-only |
+| **P3 — Conflict endpoint** | Future | Dedicated endpoint for field conflict resolution. Low priority. | Future |
 
 ---
 
@@ -287,10 +354,34 @@ Per-field keys used by each consumer:
 | `derive_from` | AI service | Derivation rules for AI; crawler uses `DeriveFromEngine` separately | Yes |
 | `extraction_hint` | AI service | Per-field extraction instruction for prompt builder | Yes (whiskey, port_wine) |
 | `extraction_hints` | Nobody (bug) | **Should be `extraction_hint`** | Yes (brand_default — needs fix S-1.1a) |
-| `extraction_prompt` | Nobody (stale) | Old key name, never read by code | No (local crawler fixtures only — eliminated by C-1.1a/b) |
+| `extraction_prompt` | AI service (fallback) | Old key name, read as fallback by prompt builder | No (local crawler fixtures only — eliminated by C-1.1a/b) |
 | `min_confidence` | Crawler | Per-field confidence floor override (`FieldConstraintValidator`) | Yes |
 | `structured_data_aliases` | Crawler | HTML element → field name mappings (`StructuredDataExtractor`) | Yes |
 | `unit_conversions` | Crawler | Unit normalization rules (`StructuredDataExtractor`) | Yes |
 | `minimum` / `maximum` | Crawler | Numeric bounds (`FieldConstraintValidator`) | Yes |
 | `vocabulary_ref` | Crawler | Reference to `vocabularies` section (`SchemaBuilder`) | Yes |
 | `items` | Both | Array item type | Yes |
+
+---
+
+## Appendix B: AI Service Tasks Summary
+
+Accepted tasks for the AI service:
+
+| Task | Description | Section |
+|------|-------------|---------|
+| A-2.1a | Add `headings` (string, nullable) and `truncated` (boolean) to `SourceDataSerializer` | 2.1 |
+| A-2.1b | Add `temperature` (number, nullable, 0.0–2.0) to `ExtractionOptionsSerializer` | 2.1 |
+| A-2.1c | Regenerate `openapi.json` | 2.1 |
+| A-2.3a | Add `processing_time_ms` (number) and `token_usage` (object) to `ExtractionResponseSerializer` | 2.3 |
+| A-2.3b | Add `confidence` (number, 0.0–1.0) to `ExtractedProductSerializer` | 2.3 |
+| A-2.3c | Regenerate `openapi.json` | 2.3 |
+
+Removed tasks (already implemented or not needed):
+
+| Task | Reason |
+|------|--------|
+| A-1.1b | No schema loader exists. Schemas come via API. |
+| A-3a, A-3b | Structured hints already fully implemented. |
+| A-5a | All three TypeEnum values already accepted. |
+| A-6a, A-6b | No schema loader needed. API-driven architecture. |
