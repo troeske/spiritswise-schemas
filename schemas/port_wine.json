@@ -1,0 +1,799 @@
+{
+  "fields": {
+    "name": {
+      "type": "string",
+      "description": "Full product name as displayed on the bottle or webpage. Include producer/house, style, and vintage year if applicable. Do NOT include volume or ABV in the name.",
+      "examples": [
+        "Taylor's 20 Year Old Tawny Port",
+        "Graham's Vintage Port 2016",
+        "Dow's Late Bottled Vintage 2018",
+        "Fonseca Bin 27 Reserve Ruby Port",
+        "Quinta do Noval Nacional 2017"
+      ],
+      "extraction_hint": "Extract the full product name exactly as displayed. Include house/producer name, style indication (Tawny, Ruby, Vintage, LBV, etc.), age indication if present (10/20/30/40 Year), and vintage year if applicable."
+    },
+    "brand": {
+      "type": "string",
+      "description": "Port house or producer name - the primary producer/company name. This is NOT the full product name. For quinta-owned brands, use the port house name (e.g., 'Taylor's' not 'Taylor Fladgate').",
+      "examples": [
+        "Taylor's",
+        "Graham's",
+        "Dow's",
+        "Fonseca",
+        "Sandeman",
+        "Warre's",
+        "Cockburn's",
+        "Croft",
+        "Quinta do Noval",
+        "Niepoort"
+      ],
+      "extraction_hint": "Extract the port house or producer name. Major houses include: Taylor's (Taylor Fladgate), Graham's, Dow's, Fonseca, Sandeman, Warre's, Cockburn's, Croft, Quinta do Noval, Niepoort, Ramos Pinto, Kopke, Ferreira, Offley. This is the PORT HOUSE name shown on the bottle front — NOT the parent company (e.g., 'Graham's' not 'Symington Family Estates'). See producer_house for the parent company."
+    },
+    "abv": {
+      "type": "number",
+      "description": "Alcohol By Volume percentage (typically 19-22% for port wine). Look for: 'ABV', 'Alcohol by Volume', 'Alc./Vol.', '% Vol.', 'Alcohol'. Return as a decimal number, not a string.",
+      "examples": [19.0, 19.5, 20.0, 20.5, 21.0, 22.0],
+      "extraction_hint": "Extract the ABV percentage. Port wines are typically 19-22% ABV. If shown as '20% vol.' extract as 20.0."
+    },
+    "style": {
+      "type": "string",
+      "description": "Port wine style classification. This is fundamental to understanding the port. Ruby styles are young and fruity. Tawny styles are aged in wood and nutty. Vintage/Vintage Port is from a single exceptional year. LBV is Late Bottled Vintage. Colheita is single-harvest tawny.",
+      "examples": ["ruby", "tawny", "vintage", "lbv", "colheita", "white", "rose", "crusted", "single_quinta", "garrafeira"],
+      "allowed_values": ["ruby", "reserve_ruby", "tawny", "reserve_tawny", "white", "rose", "lbv", "vintage", "colheita", "crusted", "single_quinta", "garrafeira"],
+      "extraction_hint": "Identify the port style from these categories:\n- RUBY: Young, fruity, aged briefly in large vats. Keywords: 'Ruby', 'Reserve Ruby', 'Fine Ruby'\n- TAWNY: Aged in small barrels, nutty, oxidative. Keywords: 'Tawny', '10/20/30/40 Year Old Tawny'\n- VINTAGE (Vintage Port): Single exceptional year, declared vintage. Keywords: 'Vintage', 'Vintage Port', year prominently displayed\n- LBV: Late Bottled Vintage, 4-6 years in wood. Keywords: 'LBV', 'Late Bottled Vintage'\n- COLHEITA: Single harvest tawny, year on label. Keywords: 'Colheita', single year + 'Tawny'\n- WHITE: Made from white grapes. Keywords: 'White Port', 'Branco'\n- ROSE: Pink/rosé style. Keywords: 'Rosé', 'Pink Port'\n- CRUSTED: Unfiltered blend. Keywords: 'Crusted', 'Crusting'\n- SINGLE QUINTA: From single estate in non-declared year. Keywords: 'Single Quinta', estate name prominent\n- GARRAFEIRA: Rare style aged in glass. Keywords: 'Garrafeira'"
+    },
+    "indication_age": {
+      "type": "string",
+      "description": "Age indication for tawny ports. This represents the AVERAGE age of the blend, not a minimum. Common indications: 10 Year, 20 Year, 30 Year, 40 Year, Very Old (40+ years). Only applies to Tawny ports.",
+      "examples": ["10 Year", "20 Year", "30 Year", "40 Year", "Very Old"],
+      "allowed_values": ["10 Year", "20 Year", "30 Year", "40 Year", "Very Old"],
+      "extraction_hint": "Extract the age indication for Tawny ports. Look for '10 Year Old', '20 Years', '30 Year', '40 Year Old', etc. Normalize to format: '10 Year', '20 Year', '30 Year', '40 Year', or 'Very Old' (for 40+ years or 'Very Old Tawny')."
+    },
+    "harvest_year": {
+      "type": "integer",
+      "description": "Year of harvest/vintage. For Vintage ports, this is the declared vintage year (exceptional years like 2000, 2003, 2007, 2011, 2016, 2017). For Colheita, this is the single harvest year. Must be a 4-digit year.",
+      "examples": [1963, 1977, 1985, 1994, 2000, 2003, 2007, 2011, 2016, 2017],
+      "extraction_hint": "Extract the harvest/vintage year as a 4-digit integer. For Vintage Port, this is the declared vintage year prominently displayed. For Colheita, look for the harvest year. Common declared vintages: 1963, 1966, 1970, 1977, 1983, 1985, 1991, 1994, 1997, 2000, 2003, 2007, 2011, 2016, 2017."
+    },
+    "bottling_year": {
+      "type": "integer",
+      "description": "Year the port was bottled. For Colheita, this indicates how long it aged in wood. Difference between harvest_year and bottling_year shows wood aging duration.",
+      "examples": [2020, 2021, 2022, 2023, 2024],
+      "extraction_hint": "Extract the bottling year if mentioned. Look for 'Bottled in', 'Engarrafado em', or bottling date on label. For Colheita, this indicates total wood aging time."
+    },
+    "producer_house": {
+      "type": "string",
+      "description": "Port house/producer that made and/or shipped the wine. Major historic houses are based in Vila Nova de Gaia. Some quintas now bottle independently.",
+      "examples": ["Taylor Fladgate", "Symington Family Estates", "The Fladgate Partnership", "Sogevinus", "Gran Cruz"],
+      "extraction_hint": "Identify the port house or parent company. Major groups:\n- Symington Family Estates: Graham's, Dow's, Warre's, Cockburn's, Quinta do Vesuvio\n- The Fladgate Partnership: Taylor's, Fonseca, Croft\n- Sogevinus: Kopke, Cálem, Barros\n- Independent: Quinta do Noval, Niepoort, Ramos Pinto\nThis is the parent company or group that OWNS the brand. NOT the label name. Examples: Symington Family Estates owns Graham's, Dow's, Warre's. The Fladgate Partnership owns Taylor's, Fonseca, Croft."
+    },
+    "quinta": {
+      "type": "string",
+      "description": "Quinta (estate/vineyard) name where the grapes were grown. For Single Quinta ports, this is the specific vineyard estate. Top quintas are in Cima Corgo subregion.",
+      "examples": [
+        "Quinta do Noval",
+        "Quinta de Vargellas",
+        "Quinta do Vesuvio",
+        "Quinta da Cavadinha",
+        "Quinta do Bomfim",
+        "Quinta da Terra Feita",
+        "Quinta dos Malvedos",
+        "Quinta do Panascal"
+      ],
+      "extraction_hint": "Extract the quinta (estate) name. Look for 'Quinta do/da/dos/das' followed by the estate name. Famous quintas:\n- Taylor's: Quinta de Vargellas, Quinta da Terra Feita\n- Graham's: Quinta dos Malvedos\n- Dow's: Quinta do Bomfim, Quinta da Senhora da Ribeira\n- Fonseca: Quinta do Panascal\n- Independent: Quinta do Noval, Quinta do Vesuvio\nThis is the physical estate/vineyard where grapes were grown. NOT the brand name. Only set if a specific quinta is mentioned."
+    },
+    "douro_subregion": {
+      "type": "string",
+      "description": "Subregion within the Douro Valley demarcated region. Baixo Corgo is lower and cooler, Cima Corgo is central (prime area), Douro Superior is upper and hottest.",
+      "examples": ["baixo_corgo", "cima_corgo", "douro_superior"],
+      "allowed_values": ["baixo_corgo", "cima_corgo", "douro_superior"],
+      "extraction_hint": "Identify the Douro subregion if mentioned:\n- BAIXO CORGO: Lower Douro, cooler, lighter wines. Keywords: 'Baixo Corgo', 'Lower Corgo'\n- CIMA CORGO: Central Douro, prime region, most prestigious quintas. Keywords: 'Cima Corgo', 'Pinhão', 'São João da Pesqueira'\n- DOURO SUPERIOR: Upper Douro, hottest, powerful wines. Keywords: 'Douro Superior', 'Vila Nova de Foz Côa'"
+    },
+    "grape_varieties": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "Grape varieties used in the port. Traditional port grapes are indigenous to the Douro. 'Field Blend' indicates traditional mixed planting. Return [] if explicitly stated as none/empty, null only if completely unaddressed.",
+      "examples": [
+        ["Touriga Nacional", "Touriga Franca", "Tinta Roriz"],
+        ["Touriga Nacional"],
+        ["Field Blend"],
+        ["Touriga Nacional", "Touriga Franca", "Tinta Roriz", "Tinta Barroca", "Tinto Cão"]
+      ],
+      "extraction_hint": "Extract grape varieties mentioned. Key port grapes:\n- TOURIGA NACIONAL: Finest quality, aromatic, tannic. 'The Cabernet of Portugal'\n- TOURIGA FRANCA: Most planted, floral, balanced\n- TINTA RORIZ: Same as Tempranillo, structured\n- TINTA BARROCA: Soft, fruity, early-ripening\n- TINTO CÃO: Rare, elegant, aromatic\n- SOUSÃO: Deep color, high acidity\n- FIELD BLEND: Traditional mixed planting of 30+ varieties"
+    },
+    "decanting_required": {
+      "type": "boolean",
+      "description": "Whether decanting is recommended before serving. Vintage ports and older crusted ports typically require decanting due to sediment. Tawny and Ruby ports generally do not. Set true ONLY if explicitly recommended or required. Set false ONLY if explicitly stated as not needed. Return null if not mentioned — do NOT infer from style alone.",
+      "examples": [true, false],
+      "extraction_hint": "Determine if decanting is required. YES for: Vintage Port, Crusted Port, unfiltered ports, ports with visible sediment. NO for: Tawny (any age), Ruby, LBV (usually filtered), White Port."
+    },
+    "drinking_window": {
+      "type": "string",
+      "description": "Optimal drinking window for the port. Format: 'YYYY-YYYY' or descriptive. Vintage ports can age 50+ years. Tawny is ready to drink on release.",
+      "examples": ["2025-2060", "Now-2040", "2030-2080", "Ready to drink", "Now-2030"],
+      "extraction_hint": "Extract the recommended drinking window. For Vintage Port, this can be 30-50+ years from vintage. For Tawny, it's typically 'Ready to drink' or 'Now'. For LBV, 5-15 years from vintage. Format as 'YYYY-YYYY' or descriptive text."
+    },
+    "volume_ml": {
+      "type": "integer",
+      "description": "Bottle volume in milliliters. Standard port bottle is 750ml. Half bottles (375ml) and magnums (1500ml) are also common.",
+      "examples": [375, 500, 750, 1500, 3000],
+      "extraction_hint": "Extract bottle volume and convert to milliliters. Common sizes: 375ml (half), 500ml, 750ml (standard), 1.5L/1500ml (magnum), 3L/3000ml (double magnum)."
+    },
+    "description": {
+      "type": "string",
+      "description": "General description or summary of the port wine. May include tasting notes, production method, or producer notes.",
+      "examples": [
+        "A rich and complex 20 Year Old Tawny with notes of dried fruits, nuts, and spice.",
+        "Classic Vintage Port from the exceptional 2016 vintage, showing intense dark fruit and structure."
+      ],
+      "extraction_hint": "Extract any general description, summary, or producer notes about the port. Include information about style characteristics, production method, or aging."
+    },
+    "country": {
+      "type": "string",
+      "description": "Country of origin. Port wine must be produced in Portugal, specifically the Douro Valley region.",
+      "examples": ["Portugal"],
+      "extraction_hint": "Port wine must be from Portugal. Extract 'Portugal'. Note: Wines labeled 'Port-style' from other countries are not true Port."
+    },
+    "region": {
+      "type": "string",
+      "description": "Wine region. Port wine comes from the Douro Valley (Vale do Douro) in northern Portugal.",
+      "examples": ["Douro Valley", "Douro", "Vale do Douro"],
+      "extraction_hint": "Extract the region. Port wine is from the Douro Valley (Douro DOC) in northern Portugal. Normalize to 'Douro Valley'."
+    },
+    "awards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "year": {"type": "integer", "description": "Year the award was given"},
+          "medal": {"type": "string", "description": "Medal or award type (Gold, Silver, Bronze, Trophy, etc.)"},
+          "score": {"type": "number", "description": "Numeric score if provided by the competition"},
+          "category": {"type": "string", "description": "Award category if specified (e.g., Vintage Port, Tawny Port, etc.)"},
+          "competition": {"type": "string", "description": "Name of the competition (e.g., International Wine Challenge, Decanter World Wine Awards)"}
+        }
+      },
+      "description": "Competition awards, medals, and accolades. Extract any awards mentioned including competition name, year, medal type, and score if available.",
+      "examples": [
+        [{"year": 2024, "medal": "Gold", "score": 95, "competition": "International Wine Challenge"}],
+        [{"year": 2023, "medal": "Platinum", "competition": "Decanter World Wine Awards"}]
+      ],
+      "extraction_hint": "Each award MUST be a structured object with keys: competition (string), year (integer), medal (string), and optionally score (number) and category (string). Do NOT return flat strings like '2024 IWC Gold'. Return [{\"competition\": \"International Wine Challenge\", \"year\": 2024, \"medal\": \"Gold\"}] instead."
+    },
+    "images": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "url": {"type": "string", "description": "Full URL to the image"},
+          "alt_text": {"type": "string", "description": "Alt text or description if available"},
+          "image_type": {"type": "string", "enum": ["bottle", "label", "packaging", "lifestyle"], "description": "Type of image"}
+        }
+      },
+      "description": "Product images. Extract any product images found including bottle shots, labels, and packaging.",
+      "extraction_hint": "Extract URLs of product images. Prioritize: 1) Clear bottle shots, 2) Label close-ups, 3) Packaging images. Port bottles are typically dark glass with distinctive labels."
+    },
+    "color_description": {
+      "type": "string",
+      "description": "Description of the port's color/appearance. Ruby styles are deep red/purple. Tawny styles are amber/brown. White ports range from pale to golden.",
+      "examples": [
+        "Deep ruby with purple rim",
+        "Amber-brown with golden highlights",
+        "Tawny amber with orange tinge",
+        "Pale straw with golden hue",
+        "Deep garnet transitioning to tawny at rim"
+      ],
+      "extraction_hint": "Extract color description. Ruby ports: deep ruby, purple, crimson. Tawny ports: amber, tawny, mahogany, orange-brown. Vintage ports: deep ruby when young, garnet with age. White ports: pale straw to deep gold."
+    },
+    "color_intensity": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "Color intensity rating on a scale of 1-10, where 1 is very pale and 10 is opaque. Anchors: 1=very pale/see-through, 3=pale/light, 5=medium depth, 7=deep/rich/concentrated, 9=very deep/inky, 10=opaque.",
+      "examples": [3, 5, 7, 9],
+      "derive_from": ["color_description"],
+      "extraction_hint": "Rate color intensity 1-10. Pale/light/see-through=1-3, medium depth=4-5, deep/rich/concentrated=6-8, opaque/cannot see through=9-10. White ports=1-4, Tawny=3-6, Ruby=6-9, Vintage=8-10.",
+      "keyword_mappings": {
+        "1": ["watery", "very pale", "almost clear"],
+        "3": ["pale", "light"],
+        "5": ["medium", "moderate depth"],
+        "7": ["deep", "rich", "concentrated"],
+        "9": ["very deep", "inky"],
+        "10": ["opaque", "cannot see through"]
+      }
+    },
+    "clarity": {
+      "type": "string",
+      "description": "Clarity/brightness of the liquid. Some vintage ports may have sediment.",
+      "examples": ["clear", "bright", "brilliant", "slightly hazy", "hazy", "with sediment"],
+      "extraction_hint": "Extract clarity description. Most ports are clear/brilliant. Unfiltered or vintage ports may show sediment. Keywords: clear, bright, brilliant, hazy, sediment."
+    },
+    "viscosity": {
+      "type": "string",
+      "description": "Viscosity/body of the wine. Port is typically high in glycerol showing 'legs' or 'tears'.",
+      "examples": ["thin legs", "medium legs", "thick/slow legs", "viscous"],
+      "extraction_hint": "Assess viscosity from how the wine moves in the glass. Port typically shows prominent legs/tears due to sugar and alcohol. Keywords: legs, tears, viscous, syrupy, thick."
+    },
+    "nose_description": {
+      "type": "string",
+      "description": "Full description of the AROMA/NOSE of the port. This is what you smell before tasting. Different styles have distinctive aromatic profiles.",
+      "examples": [
+        "Intense aromas of ripe blackberry, plum, and violet with hints of spice and dark chocolate",
+        "Complex bouquet of dried figs, walnuts, caramel, and orange peel with butterscotch undertones",
+        "Fresh red berry aromas with floral notes and a touch of grape spirit"
+      ],
+      "extraction_hint": "Extract the complete nose/aroma description. Ruby ports: fresh fruit, berries, violets. Tawny ports: dried fruits, nuts, caramel, butterscotch. Vintage ports: complex dark fruit, spice, floral. Look for descriptive tasting notes about smell/aroma/nose/bouquet."
+    },
+    "primary_aromas": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "List of primary/dominant aromas detected on the nose. Extract as individual words or short phrases. Return [] if explicitly stated as none/empty, null only if completely unaddressed.",
+      "examples": [
+        ["blackberry", "plum", "violet", "dark chocolate"],
+        ["dried fig", "walnut", "caramel", "orange peel"],
+        ["cherry", "raspberry", "rose petal"]
+      ],
+      "extraction_hint": "Extract individual aroma notes as a list. Common port aromas:\n- RUBY: blackberry, plum, cherry, raspberry, violet, dark chocolate, pepper, mint\n- TAWNY: dried fig, date, raisin, walnut, almond, hazelnut, caramel, butterscotch, toffee, orange peel, cinnamon, nutmeg, vanilla\n- WHITE: citrus, apple, honey, floral"
+    },
+    "primary_intensity": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "Primary aroma intensity rating on a scale of 1-10, where 1 is very subtle and 10 is extremely powerful. Anchors: 1=barely perceptible, 3=light/subtle/delicate, 5=medium/balanced, 7=medium+/expressive/aromatic, 9=pronounced/powerful/intense, 10=explosive.",
+      "examples": [3, 5, 7, 9],
+      "derive_from": ["nose_description"],
+      "extraction_hint": "Rate primary aroma intensity 1-10. Light/subtle/delicate=1-3, medium-/restrained=3-4, medium/balanced=5, medium+/expressive=6-7, pronounced/powerful/intense=8-10.",
+      "keyword_mappings": {
+        "1": ["barely perceptible", "very subtle"],
+        "3": ["light", "subtle", "delicate"],
+        "5": ["medium", "balanced intensity"],
+        "7": ["medium+", "expressive", "aromatic"],
+        "9": ["pronounced", "powerful", "intense"],
+        "10": ["explosive", "overwhelming aroma"]
+      }
+    },
+    "secondary_aromas": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "Secondary/background aromas that emerge after the primary notes. Return [] if explicitly stated as none/empty, null only if completely unaddressed.",
+      "examples": [
+        ["tobacco", "leather", "spice"],
+        ["coffee", "mocha", "cigar box"],
+        ["honey", "marzipan", "baking spices"]
+      ],
+      "extraction_hint": "Extract secondary/background aromas that emerge after the primary notes. These often include: tobacco, leather, spice, coffee, earth, wood, oxidative notes."
+    },
+    "aroma_evolution": {
+      "type": "string",
+      "description": "How the aromas evolve and change in the glass over time.",
+      "examples": [
+        "Opens with fresh fruit, developing dried fruit and nut notes with air",
+        "Initially closed, revealing layers of dried fruit and spice after 30 minutes",
+        "Stable and expressive from the start"
+      ],
+      "extraction_hint": "Extract how aromas change over time in the glass. Look for: 'opens up', 'develops', 'reveals', 'evolves', 'with air', 'after decanting'. If no evolution described, return null."
+    },
+    "initial_taste": {
+      "type": "string",
+      "description": "First impression on the palate/attack.",
+      "examples": [
+        "Sweet and concentrated with immediate fruit",
+        "Rich and velvety entry",
+        "Smooth attack with balanced sweetness"
+      ],
+      "extraction_hint": "Extract concrete flavor terms from the initial palate impression. GOOD: 'Sweet and concentrated with ripe berry fruit'. BAD: 'an amazing experience', 'absolutely stunning'. If only subjective reactions without specific flavors, return null."
+    },
+    "mid_palate_evolution": {
+      "type": "string",
+      "description": "How the wine develops on the mid-palate.",
+      "examples": [
+        "Expands with layers of dried fruit and spice",
+        "Builds complexity with nutty and caramel notes",
+        "Rich fruit gives way to tannic structure"
+      ],
+      "extraction_hint": "Extract how flavors develop and build in the mouth. Look for progression language: 'develops into', 'gives way to', 'builds with'. If no mid-palate development described, return null."
+    },
+    "palate_flavors": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "List of flavor notes detected on the palate. Extract as individual words or short phrases. Return [] if explicitly stated as none/empty, null only if completely unaddressed.",
+      "examples": [
+        ["blackberry", "plum", "dark chocolate", "espresso"],
+        ["dried fig", "walnut", "caramel", "butterscotch", "cinnamon"],
+        ["cherry", "raspberry", "vanilla", "spice"]
+      ],
+      "extraction_hint": "Extract individual palate flavors as a list. Include fruit, spice, nut, and other flavor descriptors. Port palate flavors often mirror nose but with added sweetness and textural elements."
+    },
+    "palate_description": {
+      "type": "string",
+      "description": "Full description of the palate/taste experience.",
+      "examples": [
+        "Rich and concentrated with layers of dark fruit, chocolate, and baking spices. Well-integrated tannins support the sweetness.",
+        "Silky smooth palate showing mature dried fruit, nuts, and butterscotch with perfect balance between sweetness and freshness."
+      ],
+      "extraction_hint": "Extract the complete palate description. Look for tasting notes about flavors, texture, sweetness, and structure on the palate."
+    },
+    "flavor_intensity": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "Flavor intensity rating on a scale of 1-10, where 1 is very light and 10 is extremely intense. Anchors: 1=barely perceptible, 3=light/delicate, 5=medium/moderate, 7=medium+/flavorful/rich, 9=pronounced/intense/powerful, 10=explosive. Port is typically 6-9.",
+      "examples": [5, 7, 8, 9],
+      "derive_from": ["palate_description"],
+      "extraction_hint": "Rate flavor intensity 1-10. Light/delicate=1-3, medium-/moderate=3-4, medium=5, medium+/expressive=6-7, pronounced/intense=8-10. Port is typically 6-9.",
+      "keyword_mappings": {
+        "1": ["barely perceptible", "watery"],
+        "3": ["light", "delicate", "subtle flavors"],
+        "5": ["medium", "moderate intensity"],
+        "7": ["medium+", "flavorful", "rich"],
+        "9": ["pronounced", "intense", "powerful flavors"],
+        "10": ["explosive", "overwhelming intensity"]
+      }
+    },
+    "complexity": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "Complexity rating on a scale of 1-10, where 1 is simple and 10 is extremely complex with many layers. Anchors: 1=one-dimensional, 3=straightforward, 5=moderate complexity, 7=complex/layered/multifaceted, 9=highly complex/endless layers, 10=profound/transcendent.",
+      "examples": [5, 7, 8, 9],
+      "derive_from": ["palate_description", "nose_description", "finish_description"],
+      "extraction_hint": "Rate complexity 1-10 based on number and integration of flavor elements. Simple Ruby=3-5, Reserve Ruby=5-6, Tawny 10yr=6-7, Tawny 20yr=7-8, Tawny 30/40yr=8-9, Vintage Port=7-10.",
+      "keyword_mappings": {
+        "1": ["one-dimensional", "simple", "basic"],
+        "3": ["straightforward", "uncomplicated"],
+        "5": ["moderate complexity", "several layers"],
+        "7": ["complex", "layered", "multifaceted"],
+        "9": ["highly complex", "endless layers", "extraordinary depth"],
+        "10": ["profound complexity", "sublime", "transcendent"]
+      }
+    },
+    "mouthfeel": {
+      "type": "string",
+      "description": "Texture and feel in the mouth. Port can range from silky to grippy depending on style and age.",
+      "examples": [
+        "Silky smooth with velvety tannins",
+        "Full-bodied and rich with fine tannins",
+        "Grippy and structured with youthful tannins",
+        "Elegant and refined with polished texture"
+      ],
+      "extraction_hint": "Extract mouthfeel description. Look for textural descriptors: silky, velvety, smooth, rich, full-bodied, grippy, tannic, structured, elegant, refined. Ruby ports are more tannic; aged Tawny is smooth."
+    },
+    "finish_length": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "Finish length rating on a scale of 1-10, where 1 is very short and 10 is exceptionally long/persistent. Anchors: 1=nonexistent/abrupt, 3=short/brief, 5=medium/moderate, 7=long/lingering/persistent, 9=very long/seemingly endless, 10=extraordinary/minutes-long.",
+      "examples": [4, 6, 8, 9],
+      "derive_from": ["finish_description"],
+      "extraction_hint": "Rate finish length 1-10. Short (<5 sec)=1-3, medium (5-15 sec)=4-5, long (15-30 sec)=6-7, very long (30+ sec)=8-9, endless/persistent/lingering=9-10. Quality port is typically 6-10.",
+      "keyword_mappings": {
+        "1": ["nonexistent", "abrupt"],
+        "3": ["short", "brief", "quick"],
+        "5": ["medium", "moderate length"],
+        "7": ["long", "lingering"],
+        "9": ["very long", "persistent", "endless"],
+        "10": ["extraordinary length", "minutes-long finish"]
+      }
+    },
+    "warmth": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "Warmth/heat level from the alcohol on a scale of 1-10. Port's fortification means noticeable but should be integrated. Anchors: 3=no heat/smooth, 5=gentle warmth/integrated/balanced, 7=warming/noticeable heat/pleasant warmth, 9=hot/burning/spirity.",
+      "examples": [5, 6, 7],
+      "derive_from": ["finish_description", "palate_description"],
+      "extraction_hint": "Rate alcohol warmth 1-10. Well-made port should show integrated warmth (5-7), not hot burn. Young ports may be warmer. Keywords: warming, heat, hot, burning, integrated, smooth.",
+      "keyword_mappings": {
+        "3": ["no heat", "smooth", "imperceptible alcohol"],
+        "5": ["gentle warmth", "integrated", "balanced"],
+        "7": ["warming", "noticeable heat", "pleasant warmth"],
+        "9": ["hot", "burning", "alcoholic", "spirity"]
+      }
+    },
+    "dryness": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "Sweetness level on a scale of 1-10, where 1 is very sweet and 10 is dry. Port is typically sweet but ranges by style. Anchors: 1=cloying/very sweet, 2=sweet/rich/luscious, 3=medium-sweet/balanced sweetness, 4=off-dry, 6=semi-dry, 8=dry/crisp, 10=bone dry/austere.",
+      "examples": [2, 3, 4, 6],
+      "derive_from": ["finish_description", "palate_description"],
+      "extraction_hint": "Rate sweetness 1-10 (1=very sweet, 10=dry). Ruby Port=2-3 (sweet), Tawny=3-4 (medium-sweet), White Dry=6-8 (off-dry to dry). Keywords: sweet, luscious, balanced sweetness, off-dry, dry.",
+      "keyword_mappings": {
+        "1": ["cloying", "very sweet", "dessert-like"],
+        "2": ["sweet", "rich", "luscious"],
+        "3": ["medium-sweet", "balanced sweetness"],
+        "4": ["off-dry", "hint of sweetness"],
+        "6": ["semi-dry", "slight sweetness"],
+        "8": ["dry", "crisp"],
+        "10": ["bone dry", "austere"]
+      }
+    },
+    "finish_flavors": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "Flavors that persist on the finish. Return [] if explicitly stated as none/empty, null only if completely unaddressed.",
+      "examples": [
+        ["dark chocolate", "espresso", "black pepper"],
+        ["caramel", "walnut", "orange zest"],
+        ["dried fig", "spice", "tobacco"]
+      ],
+      "extraction_hint": "Extract flavors that linger on the finish. These often differ from initial palate flavors, showing more spice, nut, or evolved characters."
+    },
+    "finish_evolution": {
+      "type": "string",
+      "description": "How the finish evolves and fades.",
+      "examples": [
+        "Fades gracefully with lingering fruit and spice",
+        "Evolves through dried fruit to subtle nuttiness",
+        "Persistent with endless waves of flavor"
+      ],
+      "extraction_hint": "Extract how the finish changes and fades over time. Look for: 'fades', 'lingers', 'evolves', 'persistent', 'returns with'. If no evolution described, return null."
+    },
+    "finish_description": {
+      "type": "string",
+      "description": "Full description of the finish.",
+      "examples": [
+        "Long, warming finish with lingering dark fruit and chocolate notes that persist for over a minute",
+        "Endless finish showing dried fruits, nuts, and delicate spice with remarkable persistence"
+      ],
+      "extraction_hint": "Extract the complete finish description. Look for overall finish notes, length, and final impressions."
+    },
+    "final_notes": {
+      "type": "string",
+      "description": "The very last impression left by the wine.",
+      "examples": [
+        "A whisper of dark chocolate and coffee",
+        "Subtle nuttiness and caramel",
+        "Clean, fresh finish with a hint of grape spirit"
+      ],
+      "extraction_hint": "Extract the very last flavor or sensation that remains. Look for: 'whisper of', 'trace of', 'last impression', 'lingering'. If not specifically described, return null."
+    },
+    "balance": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "Overall balance rating where 1 is unbalanced and 10 is perfectly balanced between sweetness, acidity, tannin, and alcohol. Anchors: 3=unbalanced/discordant, 5=fair balance/adequate, 7=well-balanced/harmonious, 9=perfectly balanced/exceptional harmony, 10=flawless/sublime.",
+      "examples": [6, 7, 8, 9],
+      "derive_from": ["palate_description", "finish_description"],
+      "extraction_hint": "Rate balance 1-10. Well-balanced port integrates sweetness, acidity, tannin (in Ruby/Vintage), and alcohol warmth. Keywords: balanced, harmonious, well-integrated, lacking balance, too sweet, too tannic.",
+      "keyword_mappings": {
+        "3": ["unbalanced", "discordant", "off-balance"],
+        "5": ["fair balance", "adequate"],
+        "7": ["well-balanced", "harmonious"],
+        "9": ["perfectly balanced", "exceptional harmony"],
+        "10": ["flawless balance", "sublime integration"]
+      }
+    },
+    "overall_complexity": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "Overall complexity taking into account aroma, palate, and finish together. Anchors: 1=one-dimensional, 3=straightforward, 5=moderate, 7=complex/layered, 9=highly complex/extraordinary depth, 10=profound.",
+      "examples": [5, 7, 8, 9],
+      "derive_from": ["palate_description", "nose_description", "finish_description"],
+      "extraction_hint": "Rate overall complexity 1-10 considering the complete experience from nose through finish."
+    },
+    "uniqueness": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "How unique or distinctive the port is compared to others of its style. Anchors: 3=ordinary/typical, 5=some character/moderately distinctive, 7=unique/stands out, 9=highly unique/remarkable, 10=one-of-a-kind.",
+      "examples": [5, 7, 8],
+      "derive_from": ["palate_description", "nose_description"],
+      "extraction_hint": "Rate uniqueness 1-10. How distinctive is this port? Nacional from Quinta do Noval=10 (unique vineyard). Standard Ruby=3-4. Single Quinta vintage=7-8."
+    },
+    "drinkability": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "How easy and enjoyable the port is to drink, considering accessibility and pleasure. Anchors: 3=challenging/not for everyone, 5=moderate drinkability, 7=very drinkable/easy-going, 9=extremely approachable/very smooth.",
+      "examples": [7, 8, 9],
+      "derive_from": ["palate_description", "finish_description"],
+      "extraction_hint": "Rate drinkability 1-10. Consider accessibility and pleasure. Approachable Tawny=8-9. Young tannic Vintage=5-6. Well-aged Vintage=8-9."
+    },
+    "price_quality_ratio": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "Value for money rating where 10 is exceptional value. Anchors: 3=poor value/overpriced, 5=fair value, 7=good value, 9=excellent/exceptional value, 10=outstanding/steals.",
+      "examples": [5, 7, 8],
+      "extraction_hint": "Rate price/quality 1-10 if price is known. Consider: entry Ruby (<$15)=6-7 typical. 20yr Tawny ($40-60)=7-8 typical. Vintage Port ($60-150)=6-8 typical."
+    },
+    "experience_level": {
+      "type": "string",
+      "description": "Recommended experience level for appreciating this port.",
+      "examples": ["beginner", "intermediate", "advanced", "expert"],
+      "allowed_values": ["beginner", "intermediate", "advanced", "expert"],
+      "extraction_hint": "Assess recommended experience level. Ruby/entry Tawny=beginner. 10-20yr Tawny=intermediate. Colheita/LBV=intermediate-advanced. Vintage Port/40yr Tawny=advanced-expert."
+    },
+    "serving_recommendation": {
+      "type": "string",
+      "description": "Recommended serving temperature and method.",
+      "examples": [
+        "Serve slightly chilled at 12-14°C",
+        "Serve at cool room temperature 16-18°C, decant 2 hours before serving",
+        "Chill well to 8-10°C, serve as aperitif"
+      ],
+      "extraction_hint": "Extract serving recommendations. Ruby: 12-16°C. Tawny: 12-14°C (can be chilled). Vintage Port: 16-18°C, decant. White: 8-10°C chilled."
+    },
+    "food_pairings": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "Recommended food pairings. Return [] if explicitly stated as none/empty, null only if completely unaddressed.",
+      "examples": [
+        ["Stilton cheese", "dark chocolate", "walnuts", "dried fruit"],
+        ["crème brûlée", "caramel desserts", "apple tart", "blue cheese"],
+        ["chocolate cake", "berry desserts", "strong cheese"]
+      ],
+      "extraction_hint": "Extract food pairing suggestions. Classic pairings:\n- Tawny: caramel desserts, apple tart, nut desserts, mild blue cheese\n- Ruby/Vintage: dark chocolate, Stilton, strong blue cheese, berry desserts\n- White: appetizers, tonic water, light desserts"
+    },
+    "aging_vessel": {
+      "type": "string",
+      "description": "Type of vessel used for aging. Port ages in different vessels depending on style.",
+      "examples": ["large oak vats", "small oak barrels (pipes)", "glass demijohns", "stainless steel"],
+      "extraction_hint": "Extract aging vessel type. Ruby: large oak vats (balseiros). Tawny: small oak barrels (pipes, 550L). Garrafeira: glass demijohns. Keywords: pipe, barrel, vat, cask, wood, oak."
+    },
+    "maturation_notes": {
+      "type": "string",
+      "description": "Notes on the maturation/aging process.",
+      "examples": [
+        "Aged for 20 years in seasoned oak pipes in the cool lodges of Vila Nova de Gaia",
+        "Bottle-aged for 40 years following 2 years in barrel",
+        "Extended wood aging gives complexity while retaining freshness"
+      ],
+      "extraction_hint": "Extract maturation details. Include: aging duration, vessel type, location (Douro vs Gaia lodges), any special techniques. Gaia lodges are cooler for slower aging."
+    }
+  },
+  "base_fields": ["name", "brand", "abv", "style"],
+  "field_groups": [
+    {
+      "group_key": "basic_product_info",
+      "display_name": "Basic Product Info",
+      "fields": ["name", "brand", "abv", "volume_ml", "style", "description", "country", "region"],
+      "sort_order": 1
+    },
+    {
+      "group_key": "port_details",
+      "display_name": "Port Wine-Specific Details",
+      "fields": ["indication_age", "harvest_year", "bottling_year", "producer_house", "quinta", "douro_subregion", "grape_varieties", "decanting_required", "drinking_window"],
+      "sort_order": 2
+    },
+    {
+      "group_key": "tasting_appearance",
+      "display_name": "Tasting Profile - Appearance",
+      "fields": ["color_description", "color_intensity", "clarity", "viscosity"],
+      "sort_order": 3
+    },
+    {
+      "group_key": "tasting_nose",
+      "display_name": "Tasting Profile - Nose",
+      "fields": ["nose_description", "primary_aromas", "primary_intensity", "secondary_aromas", "aroma_evolution"],
+      "sort_order": 4
+    },
+    {
+      "group_key": "tasting_palate",
+      "display_name": "Tasting Profile - Palate",
+      "fields": ["initial_taste", "mid_palate_evolution", "palate_flavors", "palate_description", "flavor_intensity", "complexity", "mouthfeel"],
+      "sort_order": 5
+    },
+    {
+      "group_key": "tasting_finish",
+      "display_name": "Tasting Profile - Finish",
+      "fields": ["finish_length", "warmth", "dryness", "finish_flavors", "finish_evolution", "finish_description", "final_notes"],
+      "sort_order": 6
+    },
+    {
+      "group_key": "tasting_overall",
+      "display_name": "Tasting Profile - Overall",
+      "fields": ["balance", "overall_complexity", "uniqueness", "drinkability", "price_quality_ratio", "experience_level", "serving_recommendation", "food_pairings"],
+      "sort_order": 7
+    },
+    {
+      "group_key": "cask_info",
+      "display_name": "Aging/Cask Info",
+      "fields": ["aging_vessel", "maturation_notes"],
+      "sort_order": 8
+    },
+    {
+      "group_key": "awards_images",
+      "display_name": "Awards & Images",
+      "fields": ["awards", "images"],
+      "sort_order": 9
+    }
+  ],
+  "quality_gates": {
+    "skeleton_required_fields": ["name"],
+    "partial_required_fields": ["name", "brand", "abv", "style"],
+    "baseline_required_fields": ["name", "brand", "abv", "style", "description", "primary_aromas", "finish_flavors", "palate_flavors", "producer_house"],
+    "baseline_or_fields": [["indication_age", "harvest_year"]],
+    "baseline_or_field_exceptions": {"style": ["ruby", "reserve_ruby"]},
+    "enriched_required_fields": ["mouthfeel"],
+    "enriched_or_fields": [["complexity", "overall_complexity"], ["grape_varieties", "quinta"]]
+  },
+  "vocabularies": {
+    "port_flavor_wheel": {
+      "categories": {
+        "dried_fruit": ["fig", "date", "raisin", "prune", "dried apricot", "dried cherry", "dried plum", "fruit cake", "Christmas pudding"],
+        "fresh_fruit": ["blackberry", "plum", "cherry", "raspberry", "blueberry", "black currant", "mulberry", "grape"],
+        "citrus": ["orange peel", "candied orange", "lemon zest", "bergamot", "marmalade", "orange blossom"],
+        "nuts": ["walnut", "almond", "hazelnut", "chestnut", "praline", "marzipan", "roasted nuts", "nut oils"],
+        "caramel_toffee": ["caramel", "butterscotch", "toffee", "burnt sugar", "crème brûlée", "dulce de leche", "molasses", "treacle"],
+        "chocolate_coffee": ["dark chocolate", "milk chocolate", "cocoa", "mocha", "espresso", "coffee", "chocolate truffle"],
+        "spice": ["cinnamon", "nutmeg", "clove", "allspice", "ginger", "cardamom", "star anise", "black pepper", "white pepper"],
+        "floral": ["violet", "rose", "lavender", "orange blossom", "elderflower", "jasmine"],
+        "herbal": ["mint", "eucalyptus", "tea", "herbs", "thyme", "sage"],
+        "wood_oak": ["vanilla", "oak", "cedar", "sandalwood", "toast", "charred wood"],
+        "oxidative": ["honey", "beeswax", "butterscotch", "toffee", "caramel", "sherry-like"],
+        "earthy": ["tobacco", "leather", "cigar box", "earth", "forest floor", "mushroom"],
+        "mineral": ["slate", "granite", "wet stone", "mineral", "graphite"]
+      }
+    }
+  },
+  "brand_determination": {
+    "generic_terms": ["port", "porto", "vinho do porto", "vintage", "tawny", "ruby", "lbv", "colheita", "late bottled vintage", "reserve", "fine", "special reserve"],
+    "derivation_rules": [
+      {
+        "condition": "quinta is not null and brand is null",
+        "description": "For quinta-bottled ports, derive brand from quinta name",
+        "derive_brand_from": "quinta",
+        "strip_prefixes": ["Quinta do", "Quinta da", "Quinta dos", "Quinta das"]
+      },
+      {
+        "condition": "producer_house is not null",
+        "description": "Use producer house as brand if it matches known houses",
+        "derive_brand_from": "producer_house"
+      }
+    ],
+    "fallback_priority": ["brand", "producer_house", "quinta"],
+    "name_parsing": {
+      "house_patterns": [
+        {"pattern": "Taylor['']?s?", "brand": "Taylor's"},
+        {"pattern": "Graham['']?s?", "brand": "Graham's"},
+        {"pattern": "Dow['']?s?", "brand": "Dow's"},
+        {"pattern": "Warre['']?s?", "brand": "Warre's"},
+        {"pattern": "Croft", "brand": "Croft"},
+        {"pattern": "Fonseca", "brand": "Fonseca"},
+        {"pattern": "Sandeman", "brand": "Sandeman"},
+        {"pattern": "Cockburn['']?s?", "brand": "Cockburn's"},
+        {"pattern": "Niepoort", "brand": "Niepoort"},
+        {"pattern": "Ramos Pinto", "brand": "Ramos Pinto"},
+        {"pattern": "Kopke", "brand": "Kopke"},
+        {"pattern": "Ferreira", "brand": "Ferreira"},
+        {"pattern": "Offley", "brand": "Offley"},
+        {"pattern": "Quinta do Noval", "brand": "Quinta do Noval"},
+        {"pattern": "Quinta do Vesuvio", "brand": "Quinta do Vesuvio"}
+      ]
+    }
+  },
+  "brand_role_detection": {
+    "rules": [
+      {
+        "condition": "quinta is not null and producer_house is not null and quinta != producer_house",
+        "result": "shipper",
+        "description": "If quinta and producer_house differ, the producer_house is a shipper/negociant"
+      },
+      {
+        "condition": "quinta is not null and producer_house is null",
+        "result": "estate",
+        "description": "If only quinta is present, it's an estate-bottled port"
+      },
+      {
+        "condition": "producer_house in ['Symington Family Estates', 'The Fladgate Partnership', 'Sogevinus']",
+        "result": "group",
+        "description": "Major port groups own multiple brands"
+      }
+    ],
+    "default": "producer"
+  },
+  "confidence_rules": {
+    "description": "Rules for assigning confidence scores to extracted fields.",
+    "explicitly_stated": {
+      "range": [0.95, 1.0],
+      "description": "Value is directly and unambiguously stated in the source text."
+    },
+    "inferred_from_context": {
+      "range": [0.6, 0.8],
+      "description": "Value is inferred from context but not explicitly stated.",
+      "examples": [
+        "style: inferring 'tawny' from '20 Year Old' without explicit 'Tawny' label → confidence 0.7",
+        "decanting_required: inferring true for Vintage Port without explicit mention → confidence 0.7",
+        "country: inferring 'Portugal' for any port wine → confidence 0.8"
+      ]
+    },
+    "derived_ratings": {
+      "range": [0.6, 0.85],
+      "description": "Numeric ratings derived from prose descriptions. Never 1.0 since derivation involves interpretation.",
+      "calibration_note": "Use keyword_mappings as anchor points. If the prose keyword maps to level N, the derived rating should be N (not N+1). Only use intensity amplifiers/reducers to adjust ±1."
+    }
+  },
+  "derivation_instructions": {
+    "description": "Use AI to semantically analyze prose descriptions and derive numeric ratings. The keyword_mappings and scale_anchors guide the interpretation.",
+    "method": "ai_semantic_analysis",
+    "steps": [
+      "1. Read the source field(s) specified in derive_from",
+      "2. Understand the MEANING of the prose descriptions",
+      "3. Match keywords and sentiment to the keyword_mappings",
+      "4. Consider the scale_anchors for context on what each number means",
+      "5. For port-specific derivations, consider the style (Ruby vs Tawny) as context",
+      "6. Assign a numeric value based on the semantic analysis",
+      "7. If ABV data is available and style context is defined, use as secondary signal",
+      "8. If the prose provides NO information about this attribute, return null",
+      "9. If uncertain, prefer returning null over guessing"
+    ],
+    "style_context": {
+      "ruby": "Expect fresher fruit, more tannins, less oxidative character",
+      "tawny": "Expect dried fruit, nuts, caramel, smooth texture, oxidative complexity",
+      "vintage": "Expect intense concentration, tannic structure when young, complexity with age",
+      "lbv": "Expect approachable version of vintage style, ready to drink",
+      "colheita": "Expect tawny character but with single-year identity"
+    },
+    "important_notes": [
+      "DO NOT use keyword matching alone - understand semantic meaning",
+      "Modifiers like 'pale', 'deep', 'very' significantly change the value",
+      "Multiple related descriptors should be synthesized, not just matched individually",
+      "When prose says 'medium' for one attribute, it doesn't affect other attributes",
+      "Return null rather than guess when text doesn't address the attribute",
+      "CALIBRATION: Use keyword_mappings as ANCHOR POINTS. If the prose matches a keyword at level N, your derived value should be N — not N+1. Only apply +1 when an intensity amplifier is present (e.g., 'very long' = long(7) + 1 = 8). Do NOT systematically round up."
+    ],
+    "calibration_rule": "keyword_mappings define anchor points. A keyword at level N means the rating IS N, not N+1. Only modify with explicit intensity modifiers: amplifiers add +1, reducers subtract -1. Example: 'long finish' → finish_length=7 (not 8). 'Very long finish' → finish_length=8.",
+    "confidence_levels": {
+      "weak_signal": 0.5,
+      "no_information": null,
+      "clear_indicator": 0.9,
+      "contextual_inference": 0.7
+    },
+    "modifier_patterns": {
+      "application": "If base keyword suggests value X, reducers suggest X-1 or X-2, amplifiers suggest X+1 or X+2",
+      "intensity_reducers": ["pale", "light", "slightly", "faint", "hint of", "touch of", "somewhat", "fairly"],
+      "intensity_amplifiers": ["very", "deep", "rich", "intense", "powerful", "massive", "huge", "bold", "strong"]
+    }
+  },
+  "enrichment_templates": [
+    {
+      "template_name": "tasting_notes",
+      "display_name": "Tasting Notes Search",
+      "search_template": "{name} {brand} port wine tasting notes review",
+      "target_fields": ["nose_description", "palate_description", "finish_description", "palate_flavors", "primary_aromas", "finish_flavors", "mouthfeel"],
+      "priority": 10
+    },
+    {
+      "template_name": "producer_info",
+      "display_name": "Producer/House Information Search",
+      "search_template": "{name} {brand} port producer house quinta douro",
+      "target_fields": ["producer_house", "quinta", "douro_subregion", "grape_varieties"],
+      "priority": 8
+    },
+    {
+      "template_name": "vintage_info",
+      "display_name": "Vintage/Age Information Search",
+      "search_template": "{name} {brand} vintage harvest year indication age port",
+      "target_fields": ["indication_age", "harvest_year", "bottling_year", "drinking_window"],
+      "priority": 7
+    },
+    {
+      "template_name": "style_info",
+      "display_name": "Port Style Information Search",
+      "search_template": "{name} {brand} port style ruby tawny vintage LBV colheita",
+      "target_fields": ["style", "decanting_required"],
+      "priority": 6
+    },
+    {
+      "template_name": "appearance",
+      "display_name": "Appearance/Visual Search",
+      "search_template": "{name} {brand} port color appearance tasting",
+      "target_fields": ["color_description", "clarity", "viscosity"],
+      "priority": 4
+    }
+  ],
+  "type_specific_fields": [
+    "style",
+    "indication_age",
+    "harvest_year",
+    "bottling_year",
+    "producer_house",
+    "quinta",
+    "douro_subregion",
+    "grape_varieties",
+    "decanting_required",
+    "drinking_window"
+  ]
+}

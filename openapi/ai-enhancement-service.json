@@ -1,0 +1,523 @@
+{
+    "openapi": "3.0.3",
+    "info": {
+        "title": "AI Enhancement Engine API",
+        "version": "1.0.0",
+        "description": "AI-powered product data enhancement service for SpiritsWise platform"
+    },
+    "paths": {
+        "/api/token/": {
+            "post": {
+                "operationId": "api_token_create",
+                "description": "Takes a set of user credentials and returns an access and refresh JSON web\ntoken pair to prove the authentication of those credentials.",
+                "tags": [
+                    "api"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TokenObtainPair"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TokenObtainPair"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TokenObtainPair"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TokenObtainPair"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/token/refresh/": {
+            "post": {
+                "operationId": "api_token_refresh_create",
+                "description": "Takes a refresh type JSON web token and returns an access type JSON web\ntoken if the refresh token is valid.",
+                "tags": [
+                    "api"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TokenRefresh"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TokenRefresh"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TokenRefresh"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TokenRefresh"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/token/verify/": {
+            "post": {
+                "operationId": "api_token_verify_create",
+                "description": "Takes a token and indicates if it is valid.  This view provides no\ninformation about a token's fitness for a particular use.",
+                "tags": [
+                    "api"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TokenVerify"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TokenVerify"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TokenVerify"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TokenVerify"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v2/extract/": {
+            "post": {
+                "operationId": "api_v2_extract_create",
+                "description": "V2 SCHEMA-DRIVEN extraction endpoint with multi-provider support.\n\nReceives source content and schema, returns extracted data with confidence scores. Supports provider selection and structured hints.",
+                "summary": "Extract data (V2 - Schema-Driven, Multi-Provider)",
+                "tags": [
+                    "V2 Extraction"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ExtractionRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ExtractionRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ExtractionRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ExtractionResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "description": "Validation error"
+                    },
+                    "401": {
+                        "description": "Authentication required"
+                    },
+                    "422": {
+                        "description": "Schema validation error"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    },
+                    "503": {
+                        "description": "All providers unavailable"
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "BlankEnum": {
+                "enum": [
+                    ""
+                ]
+            },
+            "ExtractedProduct": {
+                "type": "object",
+                "description": "Serializer for a single extracted entity.\n\nRepresents the extracted data for one entity (product, brand, etc.).",
+                "properties": {
+                    "extracted_data": {
+                        "type": "object",
+                        "additionalProperties": {},
+                        "description": "Dictionary of extracted field values"
+                    },
+                    "field_confidences": {
+                        "type": "object",
+                        "additionalProperties": {},
+                        "description": "Confidence scores for each extracted field"
+                    },
+                    "extraction_summary": {
+                        "type": "object",
+                        "additionalProperties": {},
+                        "description": "Summary statistics for this entity extraction"
+                    }
+                },
+                "required": [
+                    "extracted_data"
+                ]
+            },
+            "ExtractionOptions": {
+                "type": "object",
+                "description": "Serializer for extraction options.\n\nControls multi-product detection and extraction limits.",
+                "properties": {
+                    "detect_multi_product": {
+                        "type": "boolean",
+                        "default": true,
+                        "description": "Whether to detect multiple products in the content"
+                    },
+                    "max_products": {
+                        "type": "integer",
+                        "maximum": 50,
+                        "minimum": 1,
+                        "default": 20,
+                        "description": "Maximum number of products to extract (1-50, default 20)"
+                    },
+                    "schema_metadata": {
+                        "type": "object",
+                        "additionalProperties": {},
+                        "nullable": true,
+                        "description": "Top-level schema metadata (confidence_rules, derivation_instructions) for prompt injection"
+                    }
+                }
+            },
+            "ExtractionRequest": {
+                "type": "object",
+                "description": "Serializer for extraction API request.\n\nValidates the full extraction request including source data and schema.\n\nNOTE: This serializer is PURELY SCHEMA-DRIVEN. All extraction context\nmust be provided in the schema. No product_type parameter - the service\nis product-type agnostic.",
+                "properties": {
+                    "source_data": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/SourceData"
+                            }
+                        ],
+                        "description": "Source data containing the content to extract from"
+                    },
+                    "extraction_schema": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 100
+                        },
+                        "description": "List of field names to extract from the content",
+                        "minItems": 1
+                    },
+                    "schema": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": {}
+                        },
+                        "description": "Full schema with field definitions (REQUIRED). Each field must have name, type, description."
+                    },
+                    "domain_context": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Optional domain-specific context to guide extraction",
+                        "maxLength": 5000
+                    },
+                    "structured_hints": {
+                        "nullable": true,
+                        "description": "Pre-extracted structured data from deterministic page parsing"
+                    },
+                    "preferred_provider": {
+                        "nullable": true,
+                        "description": "Preferred AI provider (e.g., 'openai', 'anthropic'). Defaults to server setting.\n\n* `` - \n* `openai` - openai\n* `anthropic` - anthropic",
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/PreferredProviderEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/BlankEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
+                    },
+                    "options": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ExtractionOptions"
+                            }
+                        ],
+                        "description": "Extraction options (multi-product detection, limits)"
+                    }
+                },
+                "required": [
+                    "extraction_schema",
+                    "schema",
+                    "source_data"
+                ]
+            },
+            "ExtractionResponse": {
+                "type": "object",
+                "description": "Serializer for extraction API response.\n\nRepresents the full extraction response including all products\nand Phase 2 provider/fallback/hint tracking fields.",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "description": "Whether the extraction was successful"
+                    },
+                    "is_multi_product": {
+                        "type": "boolean",
+                        "description": "Whether multiple products were detected"
+                    },
+                    "product_count": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Number of products extracted"
+                    },
+                    "products": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ExtractedProduct"
+                        },
+                        "description": "List of extracted products"
+                    },
+                    "extraction_summary": {
+                        "type": "object",
+                        "additionalProperties": {},
+                        "description": "Summary statistics about the extraction"
+                    },
+                    "error": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Error message if extraction failed"
+                    },
+                    "provider_used": {
+                        "type": "string",
+                        "default": "",
+                        "description": "AI provider that served this request (e.g., 'openai', 'anthropic')"
+                    },
+                    "was_fallback": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Whether a fallback provider was used"
+                    },
+                    "fallback_reason": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Why the preferred provider failed, if fallback occurred"
+                    },
+                    "overall_confidence": {
+                        "type": "number",
+                        "format": "double",
+                        "default": 0.0,
+                        "description": "Weighted average confidence score across all products"
+                    },
+                    "error_code": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Machine-readable error code"
+                    },
+                    "hints_provided": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Whether structured_hints were provided in the request"
+                    },
+                    "hints_confirmed": {
+                        "type": "integer",
+                        "default": 0,
+                        "description": "Number of hint values confirmed by the AI"
+                    },
+                    "hints_overridden": {
+                        "type": "integer",
+                        "default": 0,
+                        "description": "Number of hint values overridden by the AI"
+                    },
+                    "hints_extended": {
+                        "type": "integer",
+                        "default": 0,
+                        "description": "Number of fields extracted beyond what hints provided"
+                    }
+                },
+                "required": [
+                    "is_multi_product",
+                    "product_count",
+                    "products",
+                    "success"
+                ]
+            },
+            "NullEnum": {
+                "enum": [
+                    null
+                ]
+            },
+            "PreferredProviderEnum": {
+                "enum": [
+                    "openai",
+                    "anthropic"
+                ],
+                "type": "string",
+                "description": "* `` - \n* `openai` - openai\n* `anthropic` - anthropic"
+            },
+            "SourceData": {
+                "type": "object",
+                "description": "Serializer for source data input.\n\nValidates the type of content being provided and the content itself.",
+                "properties": {
+                    "type": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TypeEnum"
+                            }
+                        ],
+                        "description": "Type of source content: cleaned_text, structured_html, or raw_html\n\n* `cleaned_text` - Cleaned Text\n* `structured_html` - Structured HTML\n* `raw_html` - Raw HTML"
+                    },
+                    "content": {
+                        "type": "string",
+                        "description": "Content to extract product data from (max 100,000 chars)",
+                        "maxLength": 100000
+                    },
+                    "source_url": {
+                        "type": "string",
+                        "format": "uri",
+                        "nullable": true,
+                        "description": "Optional source URL where content was obtained"
+                    }
+                },
+                "required": [
+                    "content",
+                    "type"
+                ]
+            },
+            "TokenObtainPair": {
+                "type": "object",
+                "properties": {
+                    "username": {
+                        "type": "string",
+                        "writeOnly": true
+                    },
+                    "password": {
+                        "type": "string",
+                        "writeOnly": true
+                    },
+                    "access": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "refresh": {
+                        "type": "string",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "access",
+                    "password",
+                    "refresh",
+                    "username"
+                ]
+            },
+            "TokenRefresh": {
+                "type": "object",
+                "properties": {
+                    "access": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "refresh": {
+                        "type": "string",
+                        "writeOnly": true
+                    }
+                },
+                "required": [
+                    "access",
+                    "refresh"
+                ]
+            },
+            "TokenVerify": {
+                "type": "object",
+                "properties": {
+                    "token": {
+                        "type": "string",
+                        "writeOnly": true
+                    }
+                },
+                "required": [
+                    "token"
+                ]
+            },
+            "TypeEnum": {
+                "enum": [
+                    "cleaned_text",
+                    "structured_html",
+                    "raw_html"
+                ],
+                "type": "string",
+                "description": "* `cleaned_text` - Cleaned Text\n* `structured_html` - Structured HTML\n* `raw_html` - Raw HTML"
+            }
+        },
+        "securitySchemes": {
+            "jwtAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "JWT"
+            }
+        }
+    }
+}

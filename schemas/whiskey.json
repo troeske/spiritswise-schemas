@@ -1,0 +1,2443 @@
+{
+  "fields": {
+    "abv": {
+      "type": "number",
+      "examples": [
+        40.0,
+        43.0,
+        46.0,
+        50.0,
+        58.5,
+        63.4
+      ],
+      "description": "Alcohol By Volume percentage (typically 40-65 for whiskey). Look for: 'ABV', 'Alcohol by Volume', 'Alc./Vol.', '% Vol.', 'Alcohol'. For US Proof, DIVIDE BY 2 (e.g., 80 proof = 40% ABV, 100 proof = 50% ABV). Return as a decimal number, not a string."
+    },
+    "name": {
+      "type": "string",
+      "examples": [
+        "Ardbeg 10 Year Old",
+        "Glenfiddich 18 Year Old Single Malt Scotch Whisky",
+        "Buffalo Trace Kentucky Straight Bourbon",
+        "Redbreast 12 Year Old Single Pot Still Irish Whiskey",
+        "Hibiki Japanese Harmony"
+      ],
+      "description": "Full product name as displayed on the bottle or webpage. Include brand, age statement (if any), and variant name. Do NOT include volume or ABV in the name."
+    },
+    "brand": {
+      "type": "string",
+      "examples": [
+        "Ardbeg",
+        "Glenfiddich",
+        "Buffalo Trace",
+        "Macallan",
+        "Jameson",
+        "Suntory",
+        "Maker's Mark"
+      ],
+      "description": "Brand or distillery name - the primary producer/company name. This is NOT the full product name. For distillery-owned brands, use the distillery name (e.g., 'Ardbeg' not 'LVMH')."
+    },
+    "awards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "description": "Year the award was given"
+          },
+          "medal": {
+            "type": "string",
+            "description": "Medal or award type (Gold, Silver, Bronze, Double Gold, Best in Class, etc.)"
+          },
+          "score": {
+            "type": "number",
+            "description": "Numeric score if provided by the competition"
+          },
+          "category": {
+            "type": "string",
+            "description": "Award category if specified (e.g., Single Malt Scotch, Bourbon, etc.)"
+          },
+          "competition": {
+            "type": "string",
+            "description": "Name of the competition (e.g., IWSC, San Francisco World Spirits Competition, World Whiskies Awards)"
+          }
+        }
+      },
+      "examples": [
+        [
+          {
+            "year": 2024,
+            "medal": "Gold",
+            "score": 95,
+            "competition": "IWSC"
+          }
+        ],
+        [
+          {
+            "year": 2023,
+            "medal": "Double Gold",
+            "competition": "San Francisco World Spirits Competition"
+          }
+        ],
+        [
+          {
+            "year": 2024,
+            "medal": "Best in Class",
+            "category": "Single Malt Scotch",
+            "competition": "World Whiskies Awards"
+          }
+        ]
+      ],
+      "description": "Competition awards, medals, and accolades. Extract any awards mentioned including competition name, year, medal type, and score if available. Awards are OPTIONAL - never required for any status level.",
+      "extraction_prompt": "Extract any competition awards mentioned. For each award, capture: competition name (e.g., IWSC, San Francisco World Spirits Competition), year awarded, medal type (Gold, Silver, Bronze, Double Gold, etc.), and numeric score if provided.",
+      "extraction_hint": "Each award MUST be a structured object with keys: competition (string), year (integer), medal (string), and optionally score (number) and category (string). Do NOT return flat strings like '2024 IWSC Gold'. Return [{\"competition\": \"IWSC\", \"year\": 2024, \"medal\": \"Gold\"}] instead.",
+      "required_for_status": null
+    },
+    "images": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Full URL to the image"
+          },
+          "alt_text": {
+            "type": "string",
+            "description": "Alt text or description if available"
+          },
+          "image_type": {
+            "enum": [
+              "bottle",
+              "label",
+              "packaging",
+              "lifestyle"
+            ],
+            "type": "string",
+            "description": "Type of image"
+          }
+        }
+      },
+      "examples": [
+        [
+          {
+            "url": "https://example.com/bottle.jpg",
+            "image_type": "bottle"
+          }
+        ],
+        [
+          {
+            "url": "https://example.com/label.jpg",
+            "alt_text": "Ardbeg 10 Year Old Label",
+            "image_type": "label"
+          }
+        ]
+      ],
+      "description": "Product images. At least one image is REQUIRED for BASELINE status. Extract any product images found including bottle shots, labels, and packaging.",
+      "min_required": 1,
+      "extraction_prompt": "Extract URLs of product images. Prioritize: 1) Clear bottle shots, 2) Label close-ups, 3) Packaging images. Avoid lifestyle/marketing images unless no product shots available.",
+      "required_for_baseline": true
+    },
+    "peated": {
+      "type": "boolean",
+      "description": "Whether the whiskey uses peated malt. Set true ONLY if explicitly mentioned: 'peated', 'peat', 'smoky', 'peat smoke'. Set false ONLY if explicitly stated as 'unpeated', 'no peat'. Return null if not mentioned \u2014 do NOT infer from region alone. Not all Islay whiskies are peated."
+    },
+    "region": {
+      "type": "string",
+      "examples": [
+        "Speyside",
+        "Islay",
+        "Highland",
+        "Lowland",
+        "Campbeltown",
+        "Islands",
+        "Kentucky",
+        "Tennessee"
+      ],
+      "description": "Region within the country where distilled. For SCOTLAND: Speyside, Islay, Highland, Lowland, Campbeltown, Islands. For USA: Kentucky, Tennessee, Texas, etc. For IRELAND: use county or province if mentioned."
+    },
+    "warmth": {
+      "type": "integer",
+      "maximum": 10,
+      "minimum": 1,
+      "examples": [
+        3,
+        5,
+        7,
+        8
+      ],
+      "derive_from": [
+        "finish_description",
+        "palate_description"
+      ],
+      "description": "Warmth/heat level on the finish on a scale of 1-10, where 1 is very mild and 10 is very hot/spicy. Anchors: 1=ice cold/no warmth, 3=cool/mild/no burn, 5=moderate/gentle warmth, 7=warming/pleasant heat, 9=very hot/spicy burn, 10=fiery/intense burn. Higher ABV typically correlates with more warmth.",
+      "scale_anchors": {
+        "1": "ice cold, no warmth",
+        "2": "very cool, refreshing",
+        "3": "cool, mild",
+        "4": "slightly warm",
+        "5": "moderate warmth, gentle",
+        "6": "warm, noticeable heat",
+        "7": "warming, pleasant heat",
+        "8": "hot, significant heat",
+        "9": "very hot, spicy burn",
+        "10": "fiery, intense burn"
+      },
+      "abv_correlation": {
+        "note": "Higher ABV typically correlates with more warmth",
+        "adjustments": {
+          "above_50_abv": "+1",
+          "below_40_abv": "-1",
+          "cask_strength": "+2"
+        }
+      },
+      "keyword_mappings": {
+        "1": [
+          "cold",
+          "ice cold",
+          "no warmth at all",
+          "completely smooth"
+        ],
+        "2": [
+          "very cool",
+          "refreshing",
+          "clean",
+          "crisp"
+        ],
+        "3": [
+          "cool",
+          "mild",
+          "gentle",
+          "no burn",
+          "no heat"
+        ],
+        "4": [
+          "slightly warm",
+          "hint of warmth",
+          "touch of warmth"
+        ],
+        "5": [
+          "moderate warmth",
+          "gentle",
+          "mild heat",
+          "subtle warmth"
+        ],
+        "6": [
+          "warm",
+          "noticeable warmth",
+          "touch of heat",
+          "slight spice"
+        ],
+        "7": [
+          "warming",
+          "warm",
+          "pleasant heat",
+          "gentle warmth spreading",
+          "cozy warmth"
+        ],
+        "8": [
+          "hot",
+          "considerable heat",
+          "strong warmth",
+          "peppery",
+          "spice-driven heat"
+        ],
+        "9": [
+          "very hot",
+          "spicy burn",
+          "significant heat",
+          "peppery fire",
+          "hot and spicy"
+        ],
+        "10": [
+          "fiery",
+          "burning",
+          "intense heat",
+          "scorching",
+          "alcohol burn",
+          "fire"
+        ]
+      }
+    },
+    "balance": {
+      "type": "integer",
+      "maximum": 10,
+      "minimum": 1,
+      "examples": [
+        5,
+        7,
+        8,
+        9
+      ],
+      "derive_from": [
+        "palate_description",
+        "finish_description",
+        "nose_description"
+      ],
+      "description": "Overall balance rating on a scale of 1-10, where 1 is poorly balanced and 10 is perfectly balanced. Anchors: 3=unbalanced/lacks harmony, 5=fair balance/some integration, 7=well-balanced/harmonious, 9=beautifully balanced/seamless, 10=perfect/flawless harmony.",
+      "scale_anchors": {
+        "1": "completely unbalanced, discordant",
+        "2": "very unbalanced, one element dominates",
+        "3": "unbalanced, lacks harmony",
+        "4": "somewhat unbalanced",
+        "5": "fair balance, some integration",
+        "6": "good balance, mostly harmonious",
+        "7": "well-balanced, harmonious",
+        "8": "very well-balanced, excellent integration",
+        "9": "beautifully balanced, seamless",
+        "10": "perfect balance, flawless harmony"
+      },
+      "keyword_mappings": {
+        "1": [
+          "completely unbalanced",
+          "discordant",
+          "clashing",
+          "incoherent"
+        ],
+        "2": [
+          "very unbalanced",
+          "one element dominates",
+          "out of balance"
+        ],
+        "3": [
+          "unbalanced",
+          "lacks harmony",
+          "disjointed"
+        ],
+        "4": [
+          "somewhat unbalanced",
+          "slightly off",
+          "could use more balance"
+        ],
+        "5": [
+          "fair balance",
+          "some integration",
+          "reasonable balance"
+        ],
+        "6": [
+          "balanced",
+          "mostly harmonious",
+          "good integration"
+        ],
+        "7": [
+          "well-balanced",
+          "harmonious",
+          "good balance",
+          "nicely balanced"
+        ],
+        "8": [
+          "very well-balanced",
+          "excellent integration",
+          "well-integrated"
+        ],
+        "9": [
+          "beautifully balanced",
+          "superb balance",
+          "exceptional harmony",
+          "exquisite balance"
+        ],
+        "10": [
+          "perfect balance",
+          "flawless harmony",
+          "seamless integration",
+          "impeccable balance"
+        ]
+      }
+    },
+    "bottler": {
+      "type": "string",
+      "examples": [
+        "Gordon & MacPhail",
+        "Signatory Vintage",
+        "Douglas Laing",
+        "Berry Bros & Rudd",
+        "Cadenhead's",
+        "The Whisky Exchange"
+      ],
+      "description": "Independent bottler name if NOT bottled by the distillery. Leave empty/null if bottled by the distillery itself (Official Bottling/OB). Common independent bottlers specialize in single cask releases."
+    },
+    "clarity": {
+      "type": "string",
+      "examples": [
+        "clear",
+        "bright",
+        "brilliant",
+        "slightly hazy",
+        "hazy",
+        "cloudy"
+      ],
+      "description": "Clarity/brightness of the liquid."
+    },
+    "country": {
+      "type": "string",
+      "examples": [
+        "Scotland",
+        "United States",
+        "Ireland",
+        "Japan",
+        "Canada",
+        "Taiwan",
+        "India",
+        "Australia",
+        "Wales",
+        "England"
+      ],
+      "description": "Country where the whiskey was DISTILLED (not bottled or sold). Use full country name, not abbreviations."
+    },
+    "dryness": {
+      "type": "integer",
+      "maximum": 10,
+      "minimum": 1,
+      "examples": [
+        3,
+        5,
+        6,
+        8
+      ],
+      "derive_from": [
+        "finish_description",
+        "palate_description"
+      ],
+      "description": "Dryness level on the finish on a scale of 1-10, where 1 is very sweet and 10 is very dry. Anchors: 1=cloying/very sweet, 3=sweet/honeyed, 5=balanced/neither sweet nor dry, 7=dry/tannic, 9=very dry/mouth-puckering, 10=bone dry/austere.",
+      "scale_anchors": {
+        "1": "cloying, very sweet",
+        "2": "sweet, sugary",
+        "3": "noticeably sweet, honeyed",
+        "4": "off-dry, slight sweetness",
+        "5": "balanced, neither sweet nor dry",
+        "6": "semi-dry, slight dryness",
+        "7": "dry, tannic",
+        "8": "quite dry, astringent",
+        "9": "very dry, mouth-puckering",
+        "10": "bone dry, austere"
+      },
+      "keyword_mappings": {
+        "1": [
+          "cloying",
+          "overly sweet",
+          "saccharine",
+          "too sweet"
+        ],
+        "2": [
+          "very sweet",
+          "sugary",
+          "candy-like",
+          "dessert-like"
+        ],
+        "3": [
+          "sweet",
+          "honeyed",
+          "syrupy notes",
+          "caramel sweetness",
+          "toffee"
+        ],
+        "4": [
+          "off-dry",
+          "slight sweetness",
+          "touch of sweetness",
+          "hint of honey"
+        ],
+        "5": [
+          "balanced",
+          "neither sweet nor dry",
+          "harmonious"
+        ],
+        "6": [
+          "semi-dry",
+          "slight dryness",
+          "touch of dryness",
+          "hint of bitterness"
+        ],
+        "7": [
+          "dry",
+          "tannic",
+          "oaky dryness",
+          "bitter finish"
+        ],
+        "8": [
+          "quite dry",
+          "dry finish",
+          "drying",
+          "oak tannins"
+        ],
+        "9": [
+          "very dry",
+          "mouth-puckering",
+          "astringent",
+          "tannic"
+        ],
+        "10": [
+          "bone dry",
+          "austere",
+          "extremely dry",
+          "parched"
+        ]
+      }
+    },
+    "category": {
+      "type": "string",
+      "examples": [
+        "Single Malt Scotch Whisky",
+        "Bourbon",
+        "Kentucky Straight Bourbon",
+        "Tennessee Whiskey",
+        "Rye Whiskey",
+        "Irish Single Malt",
+        "Irish Single Pot Still",
+        "Japanese Single Malt",
+        "Canadian Whisky",
+        "American Single Malt",
+        "Indian Single Malt",
+        "Blended Scotch Whisky"
+      ],
+      "description": "The whiskey CATEGORY or CLASSIFICATION - what TYPE of whiskey this is. This describes the legal/traditional classification based on production method and origin, NOT bottling characteristics or marketing terms.\n\nCORRECT examples: 'Single Malt Scotch Whisky', 'Bourbon', 'Tennessee Whiskey', 'Irish Single Pot Still', 'Japanese Single Malt'\n\nINCORRECT (these are NOT categories): 'Cask Strength', 'Single Cask', 'Limited Edition', 'Small Batch', 'Barrel Proof', 'Reserve'\n\nIf unsure, infer from country of origin: Scotland=Scotch, USA bourbon country=Bourbon, Ireland=Irish Whiskey, Japan=Japanese Whisky.",
+      "not_allowed": [
+        "Cask Strength",
+        "Single Cask",
+        "Single Barrel",
+        "Limited Edition",
+        "Small Batch",
+        "Barrel Proof",
+        "Barrel Select",
+        "Reserve",
+        "Special Release",
+        "Private Selection",
+        "Vintage",
+        "Rare",
+        "Extra Old",
+        "XO",
+        "Aged",
+        "Unfiltered",
+        "Non-Chill Filtered",
+        "Natural Cask Strength"
+      ],
+      "allowed_values": [
+        "Single Malt Scotch Whisky",
+        "Blended Scotch Whisky",
+        "Blended Malt Scotch Whisky",
+        "Single Grain Scotch Whisky",
+        "Blended Grain Scotch Whisky",
+        "Bourbon",
+        "Kentucky Straight Bourbon",
+        "Tennessee Whiskey",
+        "Rye Whiskey",
+        "American Rye Whiskey",
+        "American Single Malt",
+        "American Single Malt Whiskey",
+        "Corn Whiskey",
+        "Wheat Whiskey",
+        "Straight Bourbon",
+        "Straight Rye Whiskey",
+        "Small Batch Bourbon",
+        "Bottled-in-Bond Bourbon",
+        "American Blended Whiskey",
+        "Irish Whiskey",
+        "Irish Single Malt",
+        "Irish Single Malt Whiskey",
+        "Irish Single Pot Still",
+        "Irish Single Pot Still Whiskey",
+        "Irish Single Grain",
+        "Irish Single Grain Whiskey",
+        "Irish Blended Whiskey",
+        "Blended Irish Whiskey",
+        "Japanese Whisky",
+        "Japanese Single Malt",
+        "Japanese Single Malt Whisky",
+        "Japanese Blended Whisky",
+        "Japanese Grain Whisky",
+        "Canadian Whisky",
+        "Canadian Rye Whisky",
+        "Canadian Blended Whisky",
+        "Indian Whisky",
+        "Indian Single Malt",
+        "Indian Single Malt Whisky",
+        "Taiwanese Whisky",
+        "Taiwanese Single Malt",
+        "Australian Whisky",
+        "Australian Single Malt",
+        "Welsh Whisky",
+        "Welsh Single Malt",
+        "English Whisky",
+        "English Single Malt",
+        "French Whisky",
+        "French Single Malt",
+        "German Whisky",
+        "German Single Malt",
+        "Swedish Whisky",
+        "Swedish Single Malt",
+        "New Zealand Whisky",
+        "South African Whisky",
+        "Single Malt Whisky",
+        "Single Malt Whiskey",
+        "Blended Whisky",
+        "Blended Whiskey",
+        "Single Grain Whisky",
+        "Single Grain Whiskey",
+        "Grain Whisky",
+        "Grain Whiskey",
+        "World Whisky",
+        "World Whiskey",
+        "Craft Whiskey",
+        "Craft Whisky"
+      ]
+    },
+    "peat_ppm": {
+      "type": "number",
+      "examples": [
+        0,
+        10,
+        25,
+        40,
+        55,
+        80
+      ],
+      "description": "Peat level in parts per million (PPM) if known. Typically 0-5 unpeated, 10-25 light, 25-50 medium, 50+ heavy."
+    },
+    "mash_bill": {
+      "type": "string",
+      "examples": [
+        "100% malted barley",
+        "75% corn, 15% rye, 10% malted barley",
+        "51% corn, 39% rye, 10% malted barley",
+        "95% rye, 5% malted barley"
+      ],
+      "description": "Grain composition/recipe used in production. For bourbon: corn %, rye %, malted barley %. For single malt: '100% malted barley'."
+    },
+    "mouthfeel": {
+      "type": "string",
+      "examples": [
+        "light",
+        "silky",
+        "creamy",
+        "oily",
+        "full-bodied",
+        "chewy",
+        "smooth",
+        "rich",
+        "thin",
+        "velvety"
+      ],
+      "description": "Texture and body of the whiskey in the mouth. Describes physical sensation, not flavor."
+    },
+    "viscosity": {
+      "type": "string",
+      "examples": [
+        "thin",
+        "light",
+        "medium",
+        "oily",
+        "thick",
+        "syrupy",
+        "viscous"
+      ],
+      "description": "Thickness/oiliness of the whiskey, often described via 'legs'."
+    },
+    "volume_ml": {
+      "type": "integer",
+      "examples": [
+        700,
+        750,
+        500,
+        1000,
+        375,
+        200,
+        50
+      ],
+      "description": "Bottle volume in MILLILITERS (integer). CONVERT if needed: 75cl=750ml, 70cl=700ml, 1L=1000ml, 50cl=500ml, 375ml stays 375ml, 200ml stays 200ml. US standard is 750ml, European/UK standard is 700ml."
+    },
+    "wood_type": {
+      "type": "array",
+      "items": "string",
+      "examples": [
+        [
+          "American white oak"
+        ],
+        [
+          "European oak"
+        ],
+        [
+          "Japanese Mizunara"
+        ],
+        [
+          "French oak"
+        ],
+        [
+          "Spanish oak"
+        ]
+      ],
+      "description": "The SPECIES or ORIGIN of wood used in the casks (e.g., 'American oak', 'European oak', 'Mizunara'). This is NOT the cask type — cask types like 'ex-bourbon', 'ex-sherry', 'first-fill' go in primary_cask instead.",
+      "extraction_hint": "Extract only the wood species or geographic origin of the wood. GOOD: 'American oak', 'European oak', 'Mizunara'. BAD: 'ex-bourbon barrels', 'sherry casks', 'first-fill hogshead' — those are cask types and belong in primary_cask. If only cask types are mentioned without specifying the wood, return null."
+    },
+    "complexity": {
+      "type": "integer",
+      "maximum": 10,
+      "minimum": 1,
+      "examples": [
+        4,
+        6,
+        7,
+        9
+      ],
+      "derive_from": [
+        "palate_description",
+        "nose_description",
+        "finish_description"
+      ],
+      "description": "Flavor complexity rating on a scale of 1-10, where 1 is very simple and 10 is extremely complex with many layers. Anchors: 1=one-dimensional, 3=simple/limited depth, 5=moderate complexity/some depth, 7=complex/many layers/nuanced, 9=highly complex/profound depth, 10=extraordinary/endless layers.",
+      "scale_anchors": {
+        "1": "one-dimensional, single note",
+        "2": "very simple, 1-2 notes",
+        "3": "simple, limited depth",
+        "4": "straightforward, few layers",
+        "5": "moderate complexity, some depth",
+        "6": "good complexity, multiple layers",
+        "7": "complex, many layers",
+        "8": "very complex, evolving",
+        "9": "highly complex, profound depth",
+        "10": "extraordinary complexity, endless layers"
+      },
+      "keyword_mappings": {
+        "1": [
+          "one-dimensional",
+          "flat",
+          "monolithic",
+          "no depth"
+        ],
+        "2": [
+          "very simple",
+          "thin",
+          "shallow"
+        ],
+        "3": [
+          "simple",
+          "limited depth",
+          "basic",
+          "one-note"
+        ],
+        "4": [
+          "straightforward",
+          "uncomplicated",
+          "simple but pleasant"
+        ],
+        "5": [
+          "moderate complexity",
+          "some depth",
+          "a few layers",
+          "decent complexity"
+        ],
+        "6": [
+          "good complexity",
+          "several layers",
+          "interesting depth",
+          "multiple notes"
+        ],
+        "7": [
+          "complex",
+          "layered",
+          "many notes",
+          "interplay",
+          "depth",
+          "nuanced"
+        ],
+        "8": [
+          "very complex",
+          "evolving",
+          "multi-layered",
+          "intricate",
+          "sophisticated"
+        ],
+        "9": [
+          "highly complex",
+          "exceptionally layered",
+          "profound",
+          "incredibly nuanced"
+        ],
+        "10": [
+          "extraordinary complexity",
+          "endless layers",
+          "profound depth",
+          "remarkable complexity"
+        ]
+      }
+    },
+    "distillery": {
+      "type": "string",
+      "examples": [
+        "Ardbeg Distillery",
+        "Buffalo Trace Distillery",
+        "Yamazaki Distillery",
+        "Midleton Distillery"
+      ],
+      "description": "Name of the distillery where the whiskey was produced. May be different from brand for independent bottlings."
+    },
+    "peat_level": {
+      "type": "string",
+      "examples": [
+        "unpeated",
+        "lightly peated",
+        "medium peated",
+        "heavily peated"
+      ],
+      "description": "Level of peat if peated.",
+      "allowed_values": [
+        "unpeated",
+        "lightly peated",
+        "medium peated",
+        "heavily peated",
+        "very heavily peated"
+      ]
+    },
+    "uniqueness": {
+      "type": "integer",
+      "maximum": 10,
+      "minimum": 1,
+      "examples": [
+        4,
+        6,
+        7,
+        9
+      ],
+      "derive_from": [
+        "palate_description",
+        "nose_description",
+        "description"
+      ],
+      "description": "How unique/distinctive the whiskey is on a scale of 1-10, where 1 is very common/generic and 10 is truly one-of-a-kind. Anchors: 1=generic/indistinguishable, 3=ordinary/typical, 5=some character/moderately distinctive, 7=quite unique/stands out, 9=highly unique/remarkable, 10=one-of-a-kind/truly singular.",
+      "scale_anchors": {
+        "1": "generic, indistinguishable",
+        "2": "very common, nothing special",
+        "3": "ordinary, typical",
+        "4": "fairly standard",
+        "5": "some character, moderately distinctive",
+        "6": "distinctive, has character",
+        "7": "quite unique, stands out",
+        "8": "very distinctive, memorable",
+        "9": "highly unique, remarkable character",
+        "10": "one-of-a-kind, truly singular"
+      },
+      "keyword_mappings": {
+        "1": [
+          "generic",
+          "bland",
+          "indistinguishable",
+          "forgettable"
+        ],
+        "2": [
+          "common",
+          "nothing special",
+          "unremarkable"
+        ],
+        "3": [
+          "ordinary",
+          "typical",
+          "expected",
+          "standard"
+        ],
+        "4": [
+          "fairly standard",
+          "typical but pleasant",
+          "conventional"
+        ],
+        "5": [
+          "some character",
+          "moderately distinctive",
+          "interesting"
+        ],
+        "6": [
+          "distinctive",
+          "has character",
+          "notable",
+          "characterful"
+        ],
+        "7": [
+          "unique",
+          "stands out",
+          "interesting character",
+          "different"
+        ],
+        "8": [
+          "very distinctive",
+          "memorable",
+          "stands apart",
+          "special"
+        ],
+        "9": [
+          "highly unique",
+          "remarkable",
+          "extraordinary character",
+          "exceptional"
+        ],
+        "10": [
+          "one-of-a-kind",
+          "singular",
+          "never tasted anything like",
+          "truly unique"
+        ]
+      }
+    },
+    "cask_number": {
+      "type": "string",
+      "examples": [
+        "#1234",
+        "Cask 5678",
+        "Barrel No. 42"
+      ],
+      "description": "Specific cask number if single cask bottling."
+    },
+    "description": {
+      "type": "string",
+      "description": "Product description providing an overview of the whiskey. Look for marketing text, expert descriptions, or tasting notes summary. Should describe character, production, or history - NOT just list specs."
+    },
+    "final_notes": {
+      "type": "string",
+      "description": "Final lingering notes after the finish fades.",
+      "extraction_hint": "Extract the very last flavor or sensation that remains after the finish fades. Look for: 'whisper of', 'trace of', 'last impression', 'final notes of'. GOOD: 'A whisper of smoke and honey'. BAD: 'lovely experience'. If not specifically described, return null."
+    },
+    "single_cask": {
+      "type": "boolean",
+      "description": "Whether from a single cask (not vatted/married with other casks). Set true ONLY if explicitly labeled 'single cask' or 'single barrel'. Set false ONLY if explicitly stated as vatted/married. Return null if not mentioned \u2014 do NOT infer from other fields."
+    },
+    "batch_number": {
+      "type": "string",
+      "examples": [
+        "Batch 12",
+        "Release 2023-01",
+        "Batch B524"
+      ],
+      "description": "Batch number for batch releases."
+    },
+    "drinkability": {
+      "type": "integer",
+      "maximum": 10,
+      "minimum": 1,
+      "examples": [
+        5,
+        7,
+        8,
+        9
+      ],
+      "derive_from": [
+        "palate_description",
+        "finish_description",
+        "mouthfeel"
+      ],
+      "description": "How easy and enjoyable to drink on a scale of 1-10, where 1 is challenging/acquired taste and 10 is extremely approachable. Anchors: 1=very challenging/acquired taste, 3=challenging/not for everyone, 5=moderate drinkability, 7=very drinkable/accessible, 9=extremely approachable/dangerously drinkable, 10=effortless/silky smooth. Lower ABV is typically more drinkable.",
+      "scale_anchors": {
+        "1": "very challenging, acquired taste",
+        "2": "difficult, harsh",
+        "3": "challenging, not for everyone",
+        "4": "somewhat challenging",
+        "5": "moderate drinkability",
+        "6": "quite drinkable, pleasant",
+        "7": "very drinkable, easy-going",
+        "8": "highly drinkable, smooth",
+        "9": "extremely approachable, dangerously drinkable",
+        "10": "effortless, silky smooth"
+      },
+      "abv_correlation": {
+        "note": "Lower ABV typically more drinkable",
+        "adjustments": {
+          "above_50_abv": "-1",
+          "below_43_abv": "+1",
+          "cask_strength": "-2"
+        }
+      },
+      "keyword_mappings": {
+        "1": [
+          "very challenging",
+          "acquired taste",
+          "aggressive",
+          "punishing"
+        ],
+        "2": [
+          "difficult",
+          "harsh",
+          "rough",
+          "needs water"
+        ],
+        "3": [
+          "challenging",
+          "not for everyone",
+          "bold",
+          "intense"
+        ],
+        "4": [
+          "somewhat challenging",
+          "takes getting used to",
+          "not for beginners"
+        ],
+        "5": [
+          "moderate",
+          "okay",
+          "decent drinkability"
+        ],
+        "6": [
+          "drinkable",
+          "enjoyable",
+          "nice sipper"
+        ],
+        "7": [
+          "very drinkable",
+          "easy-going",
+          "pleasant",
+          "accessible"
+        ],
+        "8": [
+          "highly drinkable",
+          "smooth",
+          "approachable",
+          "crowd-pleaser"
+        ],
+        "9": [
+          "extremely approachable",
+          "very smooth",
+          "easy drinking",
+          "sessional"
+        ],
+        "10": [
+          "effortless",
+          "silky smooth",
+          "goes down easy",
+          "dangerously drinkable"
+        ]
+      }
+    },
+    "primary_cask": {
+      "type": "array",
+      "items": "string",
+      "examples": [
+        [
+          "ex-bourbon"
+        ],
+        [
+          "ex-bourbon barrels"
+        ],
+        [
+          "ex-sherry",
+          "European oak"
+        ],
+        [
+          "first-fill bourbon"
+        ],
+        [
+          "refill hogshead"
+        ],
+        [
+          "American oak casks"
+        ]
+      ],
+      "description": "Primary maturation cask type(s). The main cask(s) used for aging. Most whiskey is aged in ex-bourbon casks. Include wood type if mentioned."
+    },
+    "product_type": {
+      "type": "string",
+      "examples": [
+        "whiskey"
+      ],
+      "description": "Product type identifier. Always 'whiskey' for this schema. This is auto-populated by the system \u2014 do NOT extract from content. Return null."
+    },
+    "vintage_year": {
+      "type": "integer",
+      "examples": [
+        1990,
+        2005,
+        2012,
+        2018
+      ],
+      "description": "Year the whiskey was DISTILLED (not bottled)."
+    },
+    "whiskey_type": {
+      "type": "string",
+      "examples": [
+        "scotch_single_malt",
+        "bourbon",
+        "rye",
+        "irish_single_malt"
+      ],
+      "description": "Technical whiskey type classification (internal use). This is a more granular technical classification."
+    },
+    "age_statement": {
+      "type": "string",
+      "examples": [
+        "10",
+        "12",
+        "15",
+        "18",
+        "21",
+        "25",
+        "NAS"
+      ],
+      "description": "Age of the whiskey in years. Extract ONLY the number, or 'NAS' if No Age Statement. If multiple ages mentioned (e.g., '12-18 years'), use the youngest. Do NOT include 'years' or 'year old' - just the number.",
+      "extraction_hint": "Extract ONLY the numeric age or 'NAS'. Do NOT infer an age from other clues \u2014 if no age is stated on the label, return 'NAS'. Just the number: '12' not '12 years'. For NAS products like Buffalo Trace or Maker's Mark, return 'NAS' even if the whiskey has been aged."
+    },
+    "bottling_year": {
+      "type": "integer",
+      "examples": [
+        2020,
+        2023,
+        2024,
+        2025
+      ],
+      "description": "Year the whiskey was BOTTLED."
+    },
+    "cask_strength": {
+      "type": "boolean",
+      "description": "Whether bottled at cask strength (no water added to reduce ABV). Set true ONLY if explicitly labeled 'cask strength', 'barrel proof', or 'barrel strength'. Set false ONLY if explicitly stated as reduced/diluted. Return null if not mentioned \u2014 do NOT infer from ABV alone. ABV > 50% does not guarantee cask strength."
+    },
+    "finish_length": {
+      "type": "integer",
+      "maximum": 10,
+      "minimum": 1,
+      "examples": [
+        4,
+        6,
+        7,
+        9
+      ],
+      "derive_from": [
+        "finish_description",
+        "palate_description"
+      ],
+      "description": "Length of the finish on a scale of 1-10, where 1 is very short and 10 is exceptionally long-lasting. Anchors: 1=instantaneous/disappears, 3=short/quick fade, 5=medium/moderate duration, 7=long/lingering/persistent, 9=exceptionally long/remarkable persistence, 10=endless/extraordinary.",
+      "scale_anchors": {
+        "1": "instantaneous, disappears immediately",
+        "2": "very short, fleeting",
+        "3": "short, quick fade",
+        "4": "short-medium, brief",
+        "5": "medium, moderate duration",
+        "6": "medium-long, pleasant persistence",
+        "7": "long, lingering",
+        "8": "very long, extended",
+        "9": "exceptionally long, remarkable persistence",
+        "10": "endless, extraordinary duration"
+      },
+      "keyword_mappings": {
+        "1": [
+          "instantaneous",
+          "immediate fade",
+          "no finish",
+          "nonexistent"
+        ],
+        "2": [
+          "very short",
+          "fleeting",
+          "disappears quickly",
+          "vanishes"
+        ],
+        "3": [
+          "short",
+          "quick",
+          "fades quickly",
+          "doesn't last",
+          "brief finish"
+        ],
+        "4": [
+          "medium-short",
+          "brief",
+          "short-medium",
+          "somewhat short"
+        ],
+        "5": [
+          "medium",
+          "moderate",
+          "average length",
+          "fair duration"
+        ],
+        "6": [
+          "medium-long",
+          "pleasant persistence",
+          "hangs around",
+          "decent length"
+        ],
+        "7": [
+          "long",
+          "lingering",
+          "persistent",
+          "lingers beautifully",
+          "lasting",
+          "stays with you"
+        ],
+        "8": [
+          "very long",
+          "extended finish",
+          "goes quite the distance",
+          "impressive length",
+          "lengthy finish"
+        ],
+        "9": [
+          "exceptionally long",
+          "remarkable persistence",
+          "incredibly long",
+          "seemingly endless"
+        ],
+        "10": [
+          "endless",
+          "never-ending",
+          "extraordinary length",
+          "exceptional persistence",
+          "goes on forever"
+        ]
+      },
+      "contextual_indicators": {
+        "negative_modifiers": [
+          "-1",
+          "disappointingly",
+          "unfortunately",
+          "rather"
+        ],
+        "positive_modifiers": [
+          "+1",
+          "remarkably",
+          "surprisingly",
+          "exceptionally",
+          "beautifully"
+        ]
+      }
+    },
+    "food_pairings": {
+      "type": "array",
+      "items": "string",
+      "examples": [
+        [
+          "dark chocolate",
+          "blue cheese"
+        ],
+        [
+          "smoked salmon",
+          "nuts"
+        ],
+        [
+          "grilled steak",
+          "aged cheese"
+        ],
+        [
+          "desserts",
+          "cigars"
+        ]
+      ],
+      "description": "Recommended food pairings."
+    },
+    "initial_taste": {
+      "type": "string",
+      "examples": [
+        "sweet malt and honey",
+        "burst of citrus and pepper",
+        "rich toffee with gentle smoke",
+        "sharp spice followed by vanilla"
+      ],
+      "description": "The specific FLAVOR DESCRIPTORS experienced in the first moment the whiskey hits the tongue. Describe the actual tastes (sweet, spicy, fruity, smoky, etc.) — NOT subjective reactions or marketing language like 'an explosion of flavors' or 'absolutely delightful'.",
+      "extraction_hint": "Extract concrete flavor terms only. GOOD: 'sweet malt and honey', 'burst of citrus and pepper'. BAD: 'an explosion of flavors', 'absolutely wonderful', 'a revelation'. If the source text only contains subjective reactions without specific flavors, return null."
+    },
+    "natural_color": {
+      "type": "boolean",
+      "description": "Whether natural color (no caramel coloring E150a added). Set true ONLY if explicitly stated: 'natural colour', 'no colour added', 'no caramel coloring'. Set false if E150a or caramel coloring is mentioned. Return null if not mentioned."
+    },
+    "cask_treatment": {
+      "type": "array",
+      "items": "string",
+      "examples": [
+        [
+          "charred"
+        ],
+        [
+          "toasted"
+        ],
+        [
+          "re-charred"
+        ],
+        [
+          "heavily charred"
+        ],
+        [
+          "lightly toasted"
+        ]
+      ],
+      "description": "How the cask was treated (char level, toasting)."
+    },
+    "finish_flavors": {
+      "type": "array",
+      "items": "string",
+      "examples": [
+        [
+          "oak",
+          "spice",
+          "vanilla"
+        ],
+        [
+          "smoke",
+          "pepper"
+        ],
+        [
+          "dried fruit",
+          "dark chocolate"
+        ],
+        [
+          "lingering sweetness",
+          "gentle oak"
+        ]
+      ],
+      "description": "Flavor notes that linger on the finish. Often different from palate flavors. Use terminology from the whiskey flavor wheel where applicable.",
+      "vocabulary_ref": "whiskey_flavor_wheel"
+    },
+    "finishing_cask": {
+      "type": "array",
+      "items": "string",
+      "examples": [
+        [
+          "port pipes"
+        ],
+        [
+          "sherry casks"
+        ],
+        [
+          "rum cask"
+        ],
+        [
+          "wine cask",
+          "Sauternes"
+        ],
+        [
+          "Oloroso sherry"
+        ],
+        [
+          "Pedro Ximï¿½nez"
+        ]
+      ],
+      "description": "Finishing cask type(s) if the whiskey was finished in different casks after primary maturation. Leave empty if no finish."
+    },
+    "palate_flavors": {
+      "type": "array",
+      "items": "string",
+      "examples": [
+        [
+          "vanilla",
+          "toffee",
+          "cinnamon"
+        ],
+        [
+          "smoke",
+          "pepper",
+          "dark chocolate"
+        ],
+        [
+          "honey",
+          "malt",
+          "citrus zest"
+        ],
+        [
+          "sherry sweetness",
+          "dried fruit",
+          "oak spice"
+        ]
+      ],
+      "description": "List of flavor notes detected on the palate. Extract as individual words or short phrases using terminology from the whiskey flavor wheel. These describe what you TASTE (vs. smell).",
+      "vocabulary_ref": "whiskey_flavor_wheel"
+    },
+    "primary_aromas": {
+      "type": "array",
+      "items": "string",
+      "examples": [
+        [
+          "vanilla",
+          "caramel",
+          "oak"
+        ],
+        [
+          "peat smoke",
+          "iodine",
+          "sea salt"
+        ],
+        [
+          "honey",
+          "apple",
+          "citrus"
+        ],
+        [
+          "sherry",
+          "dried fruit",
+          "spice"
+        ],
+        [
+          "malt",
+          "grain",
+          "grass"
+        ]
+      ],
+      "description": "List of PRIMARY/DOMINANT aroma notes on the nose. These are the first and strongest scents detected. Extract as individual words or short phrases using terminology from the whiskey flavor wheel. Typically 3-6 primary aromas.",
+      "vocabulary_ref": "whiskey_flavor_wheel"
+    },
+    "aroma_evolution": {
+      "type": "string",
+      "description": "How the aromas develop or change over time in the glass. Some whiskies 'open up' with air exposure.",
+      "extraction_hint": "Extract how aromas change over time in the glass. Look for: 'opens up', 'develops', 'reveals with air', 'evolves', 'with water'. If no evolution is described, return null."
+    },
+    "color_intensity": {
+      "type": "integer",
+      "maximum": 10,
+      "minimum": 1,
+      "examples": [
+        3,
+        5,
+        7,
+        8
+      ],
+      "derive_from": [
+        "color_description"
+      ],
+      "description": "Intensity of the whiskey color on a scale of 1-10, where 1 is very pale and 10 is very dark amber/mahogany. Anchors: 1=water white/crystal clear, 3=pale gold/light straw, 5=gold/medium amber/honey, 7=deep amber/copper/bronze, 9=deep copper/dark mahogany, 10=near black/very dark.",
+      "scale_anchors": {
+        "1": "water white, crystal clear",
+        "2": "very pale straw",
+        "3": "pale gold, light straw",
+        "4": "light gold",
+        "5": "gold, medium amber",
+        "6": "old gold, amber",
+        "7": "deep amber, copper",
+        "8": "dark amber, burnt orange",
+        "9": "deep copper, mahogany",
+        "10": "dark mahogany, near black"
+      },
+      "keyword_mappings": {
+        "1": [
+          "water white",
+          "crystal clear",
+          "colorless",
+          "new make"
+        ],
+        "2": [
+          "very pale",
+          "pale straw",
+          "nearly colorless"
+        ],
+        "3": [
+          "pale gold",
+          "light straw",
+          "hay colored",
+          "light yellow"
+        ],
+        "4": [
+          "light gold",
+          "yellow gold",
+          "straw gold"
+        ],
+        "5": [
+          "gold",
+          "medium amber",
+          "golden",
+          "honey colored"
+        ],
+        "6": [
+          "amber",
+          "old gold",
+          "antique gold",
+          "honeyed"
+        ],
+        "7": [
+          "deep amber",
+          "copper",
+          "bronze",
+          "chestnut"
+        ],
+        "8": [
+          "dark amber",
+          "burnt orange",
+          "rich copper",
+          "tawny"
+        ],
+        "9": [
+          "deep copper",
+          "dark mahogany",
+          "burnished copper",
+          "deep rust"
+        ],
+        "10": [
+          "mahogany",
+          "near black",
+          "very dark",
+          "deep brown",
+          "dark mahogany"
+        ]
+      }
+    },
+    "experience_level": {
+      "type": "string",
+      "examples": [
+        "beginner-friendly",
+        "intermediate",
+        "advanced",
+        "connoisseur",
+        "beginner",
+        "expert"
+      ],
+      "description": "Recommended experience level for enjoying this whiskey."
+    },
+    "finish_evolution": {
+      "type": "string",
+      "description": "How the finish evolves over time.",
+      "extraction_hint": "Extract how the finish changes and fades. Look for: 'fades to', 'evolves into', 'transitions from', 'lingers with'. If no evolution is described, return null."
+    },
+    "flavor_intensity": {
+      "type": "integer",
+      "maximum": 10,
+      "minimum": 1,
+      "examples": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "derive_from": [
+        "palate_description"
+      ],
+      "description": "Overall flavor intensity on the palate on a scale of 1-10, where 1 is very delicate and 10 is extremely bold. Anchors: 1=barely perceptible/watery, 3=light/delicate/subtle, 5=medium/moderate, 7=full/pronounced/substantial, 9=intense/powerful/punchy, 10=explosive/overwhelming.",
+      "scale_anchors": {
+        "1": "barely perceptible, watery",
+        "2": "very light, whisper",
+        "3": "light, delicate",
+        "4": "light-medium, gentle",
+        "5": "medium, moderate",
+        "6": "medium-full, noticeable",
+        "7": "full, pronounced",
+        "8": "very full, bold",
+        "9": "intense, powerful",
+        "10": "explosive, overwhelming"
+      },
+      "keyword_mappings": {
+        "1": [
+          "watery",
+          "thin",
+          "barely there",
+          "diluted"
+        ],
+        "2": [
+          "very light",
+          "faint",
+          "whisper",
+          "hint"
+        ],
+        "3": [
+          "light",
+          "delicate",
+          "subtle",
+          "understated",
+          "ethereal"
+        ],
+        "4": [
+          "light-medium",
+          "gentle",
+          "restrained",
+          "mild"
+        ],
+        "5": [
+          "medium",
+          "moderate",
+          "balanced intensity",
+          "fair"
+        ],
+        "6": [
+          "medium-full",
+          "noticeable",
+          "good presence",
+          "assertive"
+        ],
+        "7": [
+          "pronounced",
+          "full",
+          "substantial",
+          "hearty"
+        ],
+        "8": [
+          "bold",
+          "full-flavored",
+          "strong",
+          "rich",
+          "big"
+        ],
+        "9": [
+          "intense",
+          "powerful",
+          "punchy",
+          "robust",
+          "very bold"
+        ],
+        "10": [
+          "explosive",
+          "overwhelming",
+          "massive",
+          "enormous",
+          "huge flavor"
+        ]
+      }
+    },
+    "maturation_notes": {
+      "type": "string",
+      "description": "Additional notes about the maturation process."
+    },
+    "nose_description": {
+      "type": "string",
+      "description": "Full description of the AROMA/NOSE of the whiskey. This is what you smell before tasting. Look for sections labeled 'Nose', 'Aroma', 'On the nose', 'Bouquet'. Include the full descriptive text."
+    },
+    "secondary_aromas": {
+      "type": "array",
+      "items": "string",
+      "examples": [
+        [
+          "leather",
+          "tobacco"
+        ],
+        [
+          "dried fruit",
+          "nuts"
+        ],
+        [
+          "floral",
+          "herbs"
+        ],
+        [
+          "dark chocolate",
+          "espresso"
+        ]
+      ],
+      "description": "List of SECONDARY/BACKGROUND aroma notes. These emerge after the primary notes, often more subtle. Use terminology from the whiskey flavor wheel where applicable.",
+      "vocabulary_ref": "whiskey_flavor_wheel"
+    },
+    "color_description": {
+      "type": "string",
+      "examples": [
+        "golden amber",
+        "deep copper",
+        "pale straw",
+        "rich mahogany",
+        "dark amber",
+        "honey gold",
+        "burnished copper"
+      ],
+      "description": "Color of the whiskey as described. Look for color terms in tasting notes. Common descriptors: gold, amber, copper, mahogany, straw, honey."
+    },
+    "primary_intensity": {
+      "type": "integer",
+      "maximum": 10,
+      "minimum": 1,
+      "examples": [
+        4,
+        6,
+        7,
+        9
+      ],
+      "derive_from": [
+        "nose_description"
+      ],
+      "description": "Intensity of the primary aromas on a scale of 1-10, where 1 is very subtle and 10 is very powerful. Anchors: 1=closed/muted, 3=light/shy, 5=medium/approachable, 7=fragrant/pronounced/aromatic, 9=intense/powerful nose, 10=explosive/room-filling.",
+      "scale_anchors": {
+        "1": "closed, muted",
+        "2": "very faint, needs coaxing",
+        "3": "light, shy",
+        "4": "reserved, subtle",
+        "5": "medium, approachable",
+        "6": "aromatic, expressive",
+        "7": "fragrant, pronounced",
+        "8": "very aromatic, bold",
+        "9": "intense, powerful nose",
+        "10": "explosive aromatics, room-filling"
+      },
+      "keyword_mappings": {
+        "1": [
+          "muted",
+          "closed off",
+          "no nose",
+          "neutral"
+        ],
+        "2": [
+          "faint",
+          "closed",
+          "needs time",
+          "reticent"
+        ],
+        "3": [
+          "shy",
+          "light nose",
+          "delicate aromatics",
+          "soft"
+        ],
+        "4": [
+          "reserved",
+          "subtle nose",
+          "understated",
+          "restrained"
+        ],
+        "5": [
+          "medium nose",
+          "moderate aromatics",
+          "approachable"
+        ],
+        "6": [
+          "expressive",
+          "open nose",
+          "inviting",
+          "welcoming aromatics"
+        ],
+        "7": [
+          "fragrant",
+          "pronounced nose",
+          "aromatic",
+          "perfumed"
+        ],
+        "8": [
+          "very aromatic",
+          "bold nose",
+          "strong aromatics",
+          "punchy nose"
+        ],
+        "9": [
+          "intense nose",
+          "powerful aromatics",
+          "very strong nose",
+          "remarkable nose"
+        ],
+        "10": [
+          "explosive",
+          "room-filling",
+          "incredible nose",
+          "huge aromatics"
+        ]
+      }
+    },
+    "finish_description": {
+      "type": "string",
+      "description": "Full description of the FINISH/AFTERTASTE. This is what lingers after swallowing. Look for sections labeled 'Finish', 'Aftertaste', 'The finish'. Include the full descriptive text."
+    },
+    "non_chill_filtered": {
+      "type": "boolean",
+      "description": "Whether non-chill filtered. Set true ONLY if explicitly stated: 'non-chill filtered', 'NCF', 'un-chillfiltered', 'unchillfiltered'. Set false ONLY if 'chill filtered' is explicitly stated. Return null if not mentioned."
+    },
+    "overall_complexity": {
+      "type": "integer",
+      "maximum": 10,
+      "minimum": 1,
+      "examples": [
+        4,
+        6,
+        7,
+        9
+      ],
+      "derive_from": [
+        "palate_description",
+        "nose_description",
+        "finish_description"
+      ],
+      "description": "Overall complexity assessment on a scale of 1-10, where 1 is very simple and 10 is extremely nuanced. Anchors: 1=one-dimensional, 3=simple/limited depth, 5=moderate complexity, 7=complex/many layers, 9=highly complex/profound, 10=extraordinary/endless layers."
+    },
+    "palate_description": {
+      "type": "string",
+      "description": "Full description of the TASTE/PALATE. This is what you taste when drinking. Look for sections labeled 'Palate', 'Taste', 'On the palate', 'Flavor'. Include the full descriptive text."
+    },
+    "price_quality_ratio": {
+      "type": "integer",
+      "maximum": 10,
+      "minimum": 1,
+      "examples": [
+        4,
+        6,
+        7,
+        8
+      ],
+      "derive_from": [],
+      "description": "Value for money rating on a scale of 1-10, where 1 is poor value and 10 is exceptional value.",
+      "derivation_possible": false
+    },
+    "mid_palate_evolution": {
+      "type": "string",
+      "description": "How the flavors develop in the mid-palate.",
+      "extraction_hint": "Extract how flavors develop through the mid-palate. Look for: 'develops into', 'gives way to', 'builds with', 'transitions to'. If no mid-palate development is described, return null."
+    },
+    "serving_recommendation": {
+      "type": "string",
+      "examples": [
+        "neat",
+        "with a drop of water",
+        "on the rocks",
+        "in cocktails",
+        "with water",
+        "any way you like"
+      ],
+      "description": "Recommended serving method."
+    }
+  },
+  "base_fields": [
+    "name",
+    "brand",
+    "abv",
+    "description"
+  ],
+  "field_groups": [
+    {
+      "fields": [
+        "product_type",
+        "category",
+        "abv",
+        "volume_ml",
+        "description",
+        "age_statement",
+        "country",
+        "region",
+        "bottler"
+      ],
+      "group_key": "basic_product_info",
+      "is_active": true,
+      "sort_order": 1,
+      "display_name": "Basic Product Info"
+    },
+    {
+      "fields": [
+        "color_description",
+        "color_intensity",
+        "clarity",
+        "viscosity"
+      ],
+      "group_key": "tasting_appearance",
+      "is_active": true,
+      "sort_order": 2,
+      "display_name": "Tasting Profile - Appearance"
+    },
+    {
+      "fields": [
+        "nose_description",
+        "primary_aromas",
+        "primary_intensity",
+        "secondary_aromas",
+        "aroma_evolution"
+      ],
+      "group_key": "tasting_nose",
+      "is_active": true,
+      "sort_order": 3,
+      "display_name": "Tasting Profile - Nose"
+    },
+    {
+      "fields": [
+        "initial_taste",
+        "mid_palate_evolution",
+        "palate_flavors",
+        "palate_description",
+        "flavor_intensity",
+        "complexity",
+        "mouthfeel"
+      ],
+      "group_key": "tasting_palate",
+      "is_active": true,
+      "sort_order": 4,
+      "display_name": "Tasting Profile - Palate"
+    },
+    {
+      "fields": [
+        "finish_length",
+        "warmth",
+        "dryness",
+        "finish_flavors",
+        "finish_evolution",
+        "finish_description",
+        "final_notes"
+      ],
+      "group_key": "tasting_finish",
+      "is_active": true,
+      "sort_order": 5,
+      "display_name": "Tasting Profile - Finish"
+    },
+    {
+      "fields": [
+        "balance",
+        "overall_complexity",
+        "uniqueness",
+        "drinkability",
+        "price_quality_ratio",
+        "experience_level",
+        "serving_recommendation",
+        "food_pairings"
+      ],
+      "group_key": "tasting_overall",
+      "is_active": true,
+      "sort_order": 6,
+      "display_name": "Tasting Profile - Overall"
+    },
+    {
+      "fields": [
+        "primary_cask",
+        "finishing_cask",
+        "wood_type",
+        "cask_treatment",
+        "maturation_notes"
+      ],
+      "group_key": "cask_info",
+      "is_active": true,
+      "sort_order": 7,
+      "display_name": "Cask Info"
+    },
+    {
+      "fields": [
+        "whiskey_type",
+        "distillery"
+      ],
+      "group_key": "whiskey_details",
+      "is_active": true,
+      "sort_order": 8,
+      "display_name": "Whiskey-Specific Details"
+    },
+    {
+      "fields": [
+        "mash_bill",
+        "cask_strength",
+        "single_cask",
+        "cask_number",
+        "vintage_year",
+        "bottling_year",
+        "batch_number",
+        "peated",
+        "peat_level",
+        "peat_ppm",
+        "natural_color",
+        "non_chill_filtered"
+      ],
+      "group_key": "whiskey_bonus",
+      "is_active": false,
+      "sort_order": 9,
+      "display_name": "Whiskey Bonus Details (not counted in ECP)"
+    },
+    {
+      "fields": [
+        "awards",
+        "images"
+      ],
+      "group_key": "awards_images",
+      "is_active": true,
+      "sort_order": 10,
+      "display_name": "Awards & Images"
+    }
+  ],
+  "vocabularies": {
+    "whiskey_flavor_wheel": {
+      "categories": {
+        "dairy": [
+          "cream",
+          "butter",
+          "buttery",
+          "creamy",
+          "milk",
+          "yogurt",
+          "cheese",
+          "custard"
+        ],
+        "nutty": [
+          "almond",
+          "walnut",
+          "hazelnut",
+          "chestnut",
+          "pecan",
+          "coconut",
+          "peanut",
+          "praline",
+          "nut oils"
+        ],
+        "spicy": [
+          "cinnamon",
+          "nutmeg",
+          "clove",
+          "allspice",
+          "black pepper",
+          "white pepper",
+          "ginger",
+          "anise",
+          "licorice",
+          "cardamom",
+          "cumin"
+        ],
+        "sweet": [
+          "vanilla",
+          "caramel",
+          "toffee",
+          "butterscotch",
+          "honey",
+          "maple syrup",
+          "brown sugar",
+          "molasses",
+          "treacle",
+          "candy",
+          "fudge",
+          "marzipan"
+        ],
+        "woody": [
+          "oak",
+          "new oak",
+          "charred oak",
+          "cedar",
+          "sandalwood",
+          "pine",
+          "sawdust",
+          "wood shavings",
+          "barrel char",
+          "toasted wood"
+        ],
+        "floral": [
+          "floral",
+          "heather",
+          "rose",
+          "lavender",
+          "violet",
+          "honeysuckle",
+          "jasmine",
+          "elderflower",
+          "chamomile",
+          "perfumed"
+        ],
+        "maritime": [
+          "sea salt",
+          "brine",
+          "seaweed",
+          "iodine",
+          "coastal",
+          "maritime",
+          "oyster",
+          "kelp",
+          "ocean spray"
+        ],
+        "medicinal": [
+          "medicinal",
+          "antiseptic",
+          "bandage",
+          "hospital",
+          "menthol",
+          "eucalyptus",
+          "camphor",
+          "TCP"
+        ],
+        "smoky_peaty": [
+          "peat",
+          "peat smoke",
+          "bonfire",
+          "campfire",
+          "ash",
+          "charcoal",
+          "smoke",
+          "smoked meat",
+          "bacon",
+          "kipper",
+          "tar",
+          "creosote"
+        ],
+        "wine_sherry": [
+          "sherry",
+          "oloroso",
+          "pedro ximenez",
+          "port",
+          "wine",
+          "red wine",
+          "grape",
+          "rancio",
+          "madeira",
+          "muscatel"
+        ],
+        "fruity_dried": [
+          "dried fruit",
+          "raisin",
+          "sultana",
+          "fig",
+          "date",
+          "prune",
+          "apricot",
+          "peach",
+          "cherry",
+          "plum",
+          "currant"
+        ],
+        "fruity_fresh": [
+          "apple",
+          "pear",
+          "green apple",
+          "citrus",
+          "lemon",
+          "orange",
+          "grapefruit",
+          "lime",
+          "tropical fruit",
+          "banana",
+          "pineapple",
+          "mango",
+          "melon"
+        ],
+        "malty_cereal": [
+          "malt",
+          "malted barley",
+          "grain",
+          "cereal",
+          "bread",
+          "toast",
+          "biscuit",
+          "cookie",
+          "oatmeal",
+          "porridge",
+          "flour",
+          "dough"
+        ],
+        "herbal_grassy": [
+          "grass",
+          "hay",
+          "straw",
+          "fresh cut grass",
+          "herbs",
+          "mint",
+          "eucalyptus",
+          "tea",
+          "green tea",
+          "herbal tea",
+          "basil",
+          "thyme"
+        ],
+        "sulfury_feinty": [
+          "sulfur",
+          "match",
+          "struck match",
+          "rubber",
+          "meaty",
+          "savory",
+          "umami",
+          "yeast",
+          "fermented"
+        ],
+        "leather_tobacco": [
+          "leather",
+          "old leather",
+          "tobacco",
+          "pipe tobacco",
+          "cigar",
+          "cigar box",
+          "humidor",
+          "earthy"
+        ],
+        "chocolate_coffee": [
+          "chocolate",
+          "dark chocolate",
+          "milk chocolate",
+          "cocoa",
+          "mocha",
+          "coffee",
+          "espresso",
+          "roasted coffee",
+          "coffee grounds"
+        ]
+      },
+      "usage_note": "Extract flavor/aroma terms as individual words or short phrases. Use standard terminology where possible for consistency.",
+      "description": "Standard whiskey flavor/aroma vocabulary based on industry flavor wheels"
+    }
+  },
+  "quality_gates": {
+    "baseline_or_fields": [],
+    "enriched_or_fields": [
+      [
+        "complexity",
+        "overall_complexity"
+      ],
+      [
+        "finishing_cask",
+        "maturation_notes"
+      ]
+    ],
+    "category_exemptions": {
+      "region": [
+        "blended scotch whisky",
+        "blended scotch",
+        "blended whisky",
+        "blended whiskey",
+        "blended malt",
+        "blended malt scotch whisky",
+        "blended grain whisky",
+        "canadian whisky",
+        "canadian whiskey"
+      ],
+      "primary_cask": [
+        "blended scotch whisky",
+        "blended scotch",
+        "blended whisky",
+        "blended whiskey",
+        "blended malt",
+        "blended malt scotch whisky",
+        "blended grain whisky",
+        "canadian whisky",
+        "canadian whiskey"
+      ]
+    },
+    "partial_required_fields": [
+      "name",
+      "abv",
+      "country"
+    ],
+    "baseline_required_fields": [
+      "name",
+      "abv",
+      "country",
+      "category",
+      "description",
+      "primary_aromas",
+      "finish_flavors",
+      "age_statement",
+      "primary_cask",
+      "palate_flavors"
+    ],
+    "enriched_required_fields": [
+      "mouthfeel"
+    ],
+    "skeleton_required_fields": [
+      "name"
+    ],
+    "baseline_or_field_exceptions": {}
+  },
+  "brand_determination": {
+    "generic_terms": [
+      "whisky",
+      "whiskey",
+      "scotch",
+      "bourbon",
+      "single malt",
+      "blended",
+      "distillery",
+      "distilleries",
+      "limited edition",
+      "special release",
+      "cask strength",
+      "single cask"
+    ],
+    "derivation_rules": [
+      {
+        "condition": "bottler is not null",
+        "description": "For independent bottlings, use the bottler as brand",
+        "derive_brand_from": "bottler"
+      },
+      {
+        "condition": "distillery is not null",
+        "description": "For distillery bottlings, use distillery name as brand",
+        "strip_suffixes": [
+          "Distillery",
+          "Distilleries",
+          "Distillers"
+        ],
+        "derive_brand_from": "distillery"
+      }
+    ],
+    "fallback_priority": [
+      "brand",
+      "distillery",
+      "bottler"
+    ],
+    "name_extraction_patterns": [
+      {
+        "brand": "$1",
+        "pattern": "^(Ardbeg|Laphroaig|Lagavulin|Bowmore|Bruichladdich|Caol Ila|Bunnahabhain|Kilchoman)",
+        "description": "Islay distilleries"
+      },
+      {
+        "brand": "$1",
+        "pattern": "^(Glenfiddich|Glenlivet|Macallan|Balvenie|Aberlour|Glenfarclas|GlenDronach|Glenrothes)",
+        "description": "Speyside distilleries"
+      },
+      {
+        "brand": "$1",
+        "pattern": "^(Buffalo Trace|Wild Turkey|Maker's Mark|Woodford Reserve|Four Roses|Jim Beam|Evan Williams|Heaven Hill|Elijah Craig|Knob Creek)",
+        "description": "American bourbon brands"
+      },
+      {
+        "brand": "$1",
+        "pattern": "^(Jameson|Redbreast|Green Spot|Yellow Spot|Powers|Midleton|Bushmills|Teeling|Writers Tears)",
+        "description": "Irish whiskey brands"
+      },
+      {
+        "brand": "$1",
+        "pattern": "^(Yamazaki|Hakushu|Hibiki|Nikka|Suntory|Yoichi|Miyagikyo|Chichibu)",
+        "description": "Japanese whisky brands"
+      }
+    ]
+  },
+  "brand_role_detection": {
+    "rules": [
+      {
+        "result": "bottler",
+        "condition": "bottler is not null and bottler != brand",
+        "description": "If there's an independent bottler different from brand, it's a bottler role"
+      },
+      {
+        "result": "distiller",
+        "condition": "distillery is not null and distillery == brand_name",
+        "description": "If brand matches distillery, it's a distiller"
+      },
+      {
+        "result": "blender",
+        "condition": "category contains 'blended'",
+        "description": "Blended whiskies have blender brands"
+      }
+    ],
+    "default": "hybrid"
+  },
+  "enrichment_templates": [
+    {
+      "priority": 10,
+      "is_active": true,
+      "display_name": "Tasting Notes Search",
+      "target_fields": [
+        "nose_description",
+        "palate_description",
+        "finish_description",
+        "palate_flavors",
+        "primary_aromas",
+        "finish_flavors",
+        "finish_length",
+        "warmth",
+        "dryness",
+        "finish_evolution",
+        "final_notes"
+      ],
+      "template_name": "tasting_notes",
+      "search_template": "{name} {brand} tasting notes review"
+    },
+    {
+      "priority": 8,
+      "is_active": true,
+      "display_name": "Distillery Information Search",
+      "target_fields": [
+        "distillery",
+        "region",
+        "country",
+        "whiskey_type"
+      ],
+      "template_name": "distillery_info",
+      "search_template": "{name} distillery information production whiskey_type"
+    },
+    {
+      "priority": 7,
+      "is_active": true,
+      "display_name": "Production Details Search",
+      "target_fields": [
+        "mash_bill",
+        "cask_strength",
+        "non_chill_filtered",
+        "primary_cask",
+        "finishing_cask"
+      ],
+      "template_name": "production_details",
+      "search_template": "{name} {brand} production mash bill cask"
+    },
+    {
+      "priority": 5,
+      "is_active": true,
+      "display_name": "Cask/Maturation Details Search",
+      "target_fields": [
+        "wood_type",
+        "cask_treatment",
+        "maturation_notes"
+      ],
+      "template_name": "cask_details",
+      "search_template": "{name} {brand} cask maturation wood type"
+    },
+    {
+      "priority": 4,
+      "is_active": true,
+      "display_name": "Appearance/Visual Search",
+      "target_fields": [
+        "color_description",
+        "clarity",
+        "viscosity"
+      ],
+      "template_name": "appearance",
+      "search_template": "{name} {brand} color appearance tasting"
+    },
+    {
+      "priority": 9,
+      "is_active": true,
+      "display_name": "Basic Product Info Search",
+      "target_fields": [
+        "volume_ml",
+        "mouthfeel",
+        "category",
+        "age_statement",
+        "description"
+      ],
+      "template_name": "basic_product_info",
+      "search_template": "{name} {brand} whiskey bottle size volume abv specifications"
+    }
+  ],
+  "type_specific_fields": [],
+  "derivation_instructions": {
+    "steps": [
+      "1. Read the source field(s) specified in derive_from",
+      "2. Understand the MEANING of the prose description in context",
+      "3. Use scale_anchors as the RUBRIC - they define what 1-10 means for this attribute",
+      "4. Use keyword_mappings as EXAMPLES of language patterns that indicate each level",
+      "5. Consider MODIFIERS that adjust intensity (e.g., 'pale gold' < 'gold' < 'deep gold')",
+      "6. Consider the overall context - multiple weak indicators together suggest a mid-range value",
+      "7. If ABV data is available and abv_correlation is defined, use it as a secondary signal",
+      "8. If the prose provides NO information about this attribute, return null",
+      "9. If uncertain, prefer returning null over guessing"
+    ],
+    "method": "ai_semantic_analysis",
+    "description": "Use AI to semantically analyze prose descriptions and derive numeric ratings. The keyword_mappings serve as EXAMPLES of language patterns, not a strict lookup table. The scale_anchors define what each numeric value means.",
+    "important_notes": [
+      "DO NOT use keyword matching alone - understand semantic meaning",
+      "Modifiers like 'pale', 'deep', 'very' significantly change the value",
+      "Multiple related descriptors should be synthesized, not just matched individually",
+      "When prose says 'medium' for one attribute, it doesn't affect other attributes",
+      "Return null rather than guess when text doesn't address the attribute",
+      "CALIBRATION: Use keyword_mappings as ANCHOR POINTS. If the prose matches a keyword at level N, your derived value should be N — not N+1. Only apply +1 when an intensity amplifier is present (e.g., 'very long' = long(7) + 1 = 8). Do NOT systematically round up."
+    ],
+    "calibration_rule": "keyword_mappings define anchor points. A keyword at level N means the rating IS N, not N+1. Only modify with explicit intensity modifiers: amplifiers add +1, reducers subtract -1. Example: 'long finish' → finish_length=7 (not 8). 'Very long finish' → finish_length=8.",
+    "confidence_levels": {
+      "weak_signal": 0.5,
+      "no_information": null,
+      "clear_indicator": 0.9,
+      "contextual_inference": 0.7
+    },
+    "modifier_patterns": {
+      "application": "If base keyword suggests value X, reducers suggest X-1 or X-2, amplifiers suggest X+1 or X+2",
+      "intensity_reducers": [
+        "pale",
+        "light",
+        "slightly",
+        "faint",
+        "hint of",
+        "touch of",
+        "somewhat",
+        "fairly"
+      ],
+      "intensity_amplifiers": [
+        "very",
+        "deep",
+        "rich",
+        "intense",
+        "powerful",
+        "massive",
+        "huge",
+        "bold",
+        "strong"
+      ]
+    }
+  },
+  "identity_differentiators": {
+    "age_statement": true,
+    "vintage_year": true,
+    "edition_number": true
+  },
+  "confidence_rules": {
+    "description": "Rules for assigning confidence scores to extracted fields.",
+    "explicitly_stated": {
+      "range": [0.95, 1.0],
+      "description": "Value is directly and unambiguously stated in the source text."
+    },
+    "inferred_from_context": {
+      "range": [0.6, 0.8],
+      "description": "Value is inferred from context but not explicitly stated. Examples: mash_bill inferred from category, single_cask/cask_strength inferred from ABV or label clues.",
+      "examples": [
+        "mash_bill: inferring '100% malted barley' from 'Single Malt' category → confidence 0.7, not 1.0",
+        "single_cask: inferring false because not mentioned → confidence 0.6, not 1.0",
+        "cask_strength: inferring true from ABV > 50% without explicit label → confidence 0.7, not 1.0"
+      ]
+    },
+    "derived_ratings": {
+      "range": [0.6, 0.85],
+      "description": "Numeric ratings derived from prose descriptions. Never 1.0 since derivation involves interpretation.",
+      "calibration_note": "Use keyword_mappings as anchor points. If the prose keyword maps to level N, the derived rating should be N (not N+1). Only use intensity amplifiers/reducers to adjust ±1."
+    }
+  }
+}
