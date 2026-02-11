@@ -1,74 +1,185 @@
 {
-  "search_disambiguation_term": "distillery brand",
+  "search_disambiguation_term": "brand producer distillery",
+  "confidence_rules": {
+    "description": "Rules for assigning confidence scores to brand data.",
+    "explicitly_stated": {
+      "range": [0.90, 1.0],
+      "description": "Value is directly stated on official brand page or authoritative source."
+    },
+    "inferred_from_context": {
+      "range": [0.55, 0.80],
+      "description": "Value inferred but not explicitly stated.",
+      "examples": [
+        "country: 'Scotland' inferred from 'Speyside distillery' → 0.75 not 1.0",
+        "is_ndp: true because brand has no distillery mentioned → 0.60 not 1.0"
+      ]
+    },
+    "aggregated_from_products": {
+      "range": [0.50, 0.70],
+      "description": "Value derived from product portfolio rather than brand-level statements."
+    }
+  },
   "fields": {
+    "brand_type": {
+      "type": "string",
+      "required": false,
+      "description": "Business model classification of this brand. Determines how the brand relates to production. 'distillery' = owns and operates a distillery or production facility. 'estate' = owns production facility in a wine/port context (quinta, chateau). 'independent_bottler' = selects and bottles whisky/spirits from other distilleries. 'contract_brand' = sources finished product from others (NDP). 'blending_house' = specializes in blending from multiple sources. 'producer' = generic/hybrid producer (use when unsure). 'retailer' = store brand or private label.",
+      "extraction_hint": "Look for: 'distillery', 'estate', 'house', 'independent bottler', 'NDP', 'non-distiller producer', 'négociant', 'blender'. If the brand owns a distillery or production facility, use 'distillery' or 'estate'. If they source from others, use 'independent_bottler' or 'contract_brand'. If unsure, use 'producer'. Do NOT confuse with product type (whiskey, port, etc.).",
+      "allowed_values": [
+        "distillery",
+        "estate",
+        "independent_bottler",
+        "contract_brand",
+        "blending_house",
+        "producer",
+        "retailer"
+      ],
+      "examples": [
+        "distillery",
+        "independent_bottler",
+        "estate"
+      ],
+      "min_confidence": 0.5
+    },
     "is_ndp": {
       "type": "boolean",
       "required": false,
-      "description": "Whether this is a Non-Distiller Producer that sources all distillate",
-      "extraction_hint": "Sources whiskey from; does not own a distillery; NDP"
+      "description": "Whether this is a Non-Distiller Producer that sources ALL distillate from other producers. Only set true if the brand explicitly does NOT own or operate any distillery or production facility. Only set false if the brand explicitly owns or operates production facilities. Return null if not mentioned or unclear.",
+      "extraction_hint": "Look for: 'sources whiskey from', 'does not own a distillery', 'NDP', 'non-distiller producer', 'contract distilling'. Do NOT set true just because a brand also sources — many distilleries supplement with sourced spirit. Only true if ALL production is sourced.",
+      "examples": [
+        true,
+        false
+      ],
+      "min_confidence": 0.5
     },
     "region": {
       "type": "string",
       "required": false,
-      "description": "Region within country (e.g., Kentucky, Speyside, Islay)",
-      "extraction_hint": "Regional location; distillery location"
+      "description": "Production region within the country where the brand's primary facility is located. For whiskey: Speyside, Islay, Highland, Kentucky, Tennessee, etc. For port wine: Douro Valley. For other spirits: the regional designation used in the industry.",
+      "extraction_hint": "Extract the specific production region, not the country. Look for: distillery/facility location, regional designation on products, 'based in', 'located in'. For brands with multiple facilities, use the primary/original location.",
+      "examples": [
+        "Speyside",
+        "Islay",
+        "Kentucky",
+        "Douro Valley",
+        "Cognac",
+        "Highland"
+      ],
+      "min_confidence": 0.5
     },
     "country": {
       "type": "string",
       "required": false,
-      "description": "Country of origin where the brand is based",
-      "extraction_hint": "Country of production; headquarters location"
-    },
-    "brand_type": {
-      "type": "string",
-      "required": false,
-      "description": "Business model classification: producer, independent_bottler, ndp, craft, conglomerate",
-      "extraction_hint": "Independent bottler; distillery; non-distiller producer"
+      "description": "Country of origin where the brand's primary production facility is located. This is the production country, NOT the headquarters country (use headquarters_country for that). Use the common English name.",
+      "extraction_hint": "Extract the country where the brand produces its products. For multinational companies, this is where the primary distillery/facility is located, not the corporate HQ. Look for: 'distillery in Scotland', 'Kentucky bourbon', 'produced in Japan'. If only headquarters is mentioned, that may differ from production country.",
+      "examples": [
+        "Scotland",
+        "United States",
+        "Ireland",
+        "Japan",
+        "Portugal",
+        "France"
+      ],
+      "min_confidence": 0.6
     },
     "brand_story": {
       "type": "string",
       "required": false,
-      "description": "History and heritage of the brand, founding story, key milestones",
-      "extraction_hint": "Look for About Us sections; History pages; Brand heritage descriptions"
+      "description": "Concise summary of the brand's history, founding story, heritage, and key milestones. Should capture the brand's identity and what makes it distinctive. Aim for 2-5 sentences covering founding, key historical events, and current identity.",
+      "extraction_hint": "Look for: 'About Us' sections, 'Our Story', 'History' pages, 'Heritage' content, founding narratives. Extract a coherent summary, NOT raw copy-paste. Include: founding year context, founder name if notable, key milestones (e.g., 'survived Prohibition', 'oldest licensed distillery'), and current positioning. Do NOT include marketing slogans or promotional language.",
+      "examples": [
+        "Founded in 1824 by George Smith, The Glenlivet was the first distillery in the Speyside region to obtain a legal license. It played a pivotal role in establishing Scotch whisky as a legitimate industry. Today it is owned by Pernod Ricard and remains one of the best-selling single malts worldwide.",
+        "Taylor's was founded in 1692, making it one of the oldest port houses in the Douro Valley. The house is known for pioneering vintage port declarations and owns several premium quintas including Quinta de Vargellas."
+      ],
+      "min_confidence": 0.6
     },
     "founded_year": {
       "type": "integer",
       "required": false,
-      "description": "Year the brand was founded or established",
-      "extraction_hint": "Look for founding year; established in; since XXXX"
+      "description": "Year the brand was founded or established. Use the earliest credible date — the founding of the original distillery, estate, or company. If multiple dates are given (e.g., 'established 1824, licensed 1825'), use the earliest.",
+      "extraction_hint": "Look for: 'founded in', 'established', 'since', 'est.', founding year on logo or labels. If the brand was acquired and rebranded, use the original founding date, not the acquisition date. Return as 4-digit integer (e.g., 1824), NOT a string.",
+      "format_hint": "4-digit year between 1600 and current year",
+      "examples": [
+        1824,
+        1692,
+        1887,
+        1943,
+        2004
+      ],
+      "min_confidence": 0.7
     },
     "parent_company": {
       "type": "string",
       "required": false,
-      "description": "Corporate parent company (e.g., Beam Suntory, Diageo, LVMH)",
-      "extraction_hint": "Owned by; subsidiary of; parent company"
+      "description": "Corporate parent company that owns this brand. This is the ultimate parent/holding company, not a sibling brand. Major spirits conglomerates include: Diageo, Pernod Ricard, LVMH, Beam Suntory, Brown-Forman, William Grant & Sons, Edrington, Symington Family Estates.",
+      "extraction_hint": "Look for: 'owned by', 'subsidiary of', 'part of', 'a brand of', parent company logos/mentions. Use the commonly known corporate name (e.g., 'Diageo' not 'Diageo plc'). If the brand is independently owned, return null. Do NOT confuse parent company with the brand itself.",
+      "examples": [
+        "Diageo",
+        "Pernod Ricard",
+        "LVMH",
+        "Beam Suntory",
+        "Brown-Forman",
+        "Symington Family Estates",
+        "William Grant & Sons"
+      ],
+      "min_confidence": 0.6
     },
     "owns_distillery": {
       "type": "boolean",
       "required": false,
-      "description": "Whether the brand owns production/distillery facilities",
-      "extraction_hint": "Owns distillery; production facility"
+      "description": "Whether the brand owns or operates any production facilities (distilleries, port lodges, wineries, etc.). Only set true if the brand explicitly owns or operates production infrastructure. Only set false if the brand explicitly does NOT own production facilities (e.g., confirmed independent bottler or NDP). Return null if not mentioned.",
+      "extraction_hint": "Look for: mentions of 'our distillery', 'we distill', 'production facility', 'lodge', 'quinta'. True for brands like Glenfiddich (owns distillery), Taylor's (owns quintas and lodges). False for confirmed IBs like Gordon & MacPhail (sources from distilleries). Do NOT infer from brand_type alone — verify from source text.",
+      "examples": [
+        true,
+        false
+      ],
+      "min_confidence": 0.5
     },
     "official_website": {
       "type": "string",
       "required": false,
-      "description": "Official brand website URL",
-      "extraction_hint": "Official site link; brand homepage"
+      "description": "Official brand website URL. This should be the brand's own website, NOT a retailer page, Wikipedia article, or review site. Must be a complete URL starting with https://.",
+      "extraction_hint": "Look for: the brand's primary .com or country-specific domain. Prefer the main marketing site over microsites. GOOD: 'https://www.ardbeg.com', 'https://www.taylors.pt'. BAD: 'https://www.masterofmalt.com/ardbeg' (retailer), 'https://en.wikipedia.org/wiki/Ardbeg' (not official).",
+      "examples": [
+        "https://www.ardbeg.com",
+        "https://www.taylors.pt",
+        "https://www.buffalotracedistillery.com",
+        "https://www.theglenlivet.com"
+      ],
+      "min_confidence": 0.8
     },
     "owned_distilleries": {
       "type": "array",
       "required": false,
-      "description": "List of distillery names owned by this brand",
-      "extraction_hint": "Distilleries operated; production sites"
+      "description": "List of distillery, production facility, or estate names owned or operated by this brand. Return [] if confirmed the brand owns no facilities (e.g., a pure NDP). Return null if not mentioned.",
+      "extraction_hint": "Extract names of owned production facilities. Include: distilleries, quintas, lodges, warehouses if named. Use the commonly known name (e.g., 'Lagavulin Distillery', 'Quinta de Vargellas'). For port houses, include both quintas and lodges. Do NOT include parent company facilities unless the brand specifically operates them.",
+      "examples": [
+        ["Lagavulin Distillery"],
+        ["Quinta de Vargellas", "Quinta de Terra Feita", "Taylor's Lodge"],
+        ["Buffalo Trace Distillery"],
+        []
+      ],
+      "min_confidence": 0.6
     },
     "headquarters_country": {
       "type": "string",
       "required": false,
-      "description": "Country where corporate headquarters is located",
-      "extraction_hint": "Headquartered in; based in"
+      "description": "Country where the brand's corporate headquarters is located. This may differ from the production country — e.g., Diageo brands produce in Scotland but HQ is in London, England. Use common English country name.",
+      "extraction_hint": "Look for: 'headquartered in', 'based in', corporate address, registered office. This is the corporate/business headquarters, NOT the production facility location. If headquarters matches production country, still extract it. If only production location is mentioned and no separate HQ, return null.",
+      "examples": [
+        "United Kingdom",
+        "United States",
+        "France",
+        "Portugal",
+        "Japan"
+      ],
+      "min_confidence": 0.5
     }
   },
   "quality_gates": {
+    "skeleton_fields": [
+      "name"
+    ],
     "partial_fields": [
       "name",
       "country"
@@ -86,9 +197,6 @@
       "founded_year",
       "official_website",
       "parent_company"
-    ],
-    "skeleton_fields": [
-      "name"
     ]
   },
   "pipeline_config": {
@@ -107,31 +215,31 @@
       "width": 200,
       "height": 200
     },
-    "extraction_hint": "Brand logo; distillery photo; facility image"
+    "extraction_hint": "Look for brand logo (usually in header/nav), distillery or production facility photographs, and headquarters building images. Prefer high-resolution images. Ignore product bottle shots — those belong on the product, not the brand."
   },
   "search_templates": [
     {
       "priority": 10,
       "template_name": "official_site",
-      "search_template": "{brand_name} official website distillery",
+      "search_template": "{brand_name} official website",
       "expected_source_type": "official_site"
     },
     {
       "priority": 20,
       "template_name": "brand_info",
-      "search_template": "{brand_name} {country} whiskey brand history",
+      "search_template": "{brand_name} {country} brand history",
       "expected_source_type": "official_site"
     },
     {
       "priority": 30,
       "template_name": "wikipedia",
-      "search_template": "{brand_name} whiskey wikipedia",
+      "search_template": "{brand_name} wikipedia",
       "expected_source_type": "wikipedia"
     },
     {
       "priority": 40,
       "template_name": "industry_db",
-      "search_template": "{brand_name} distillery whisky advocate",
+      "search_template": "{brand_name} producer distillery",
       "expected_source_type": "industry_database"
     }
   ]

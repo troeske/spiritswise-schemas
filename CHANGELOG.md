@@ -2,6 +2,29 @@
 
 All notable changes to the Spiritswise schemas will be documented in this file.
 
+## [1.2.0] - 2026-02-11
+
+### Brand Schema Optimization for Opus 4.6
+
+Applied the same optimization patterns from whiskey/port_wine product schemas to the brand schema.
+
+#### Changed (brand_default.json)
+- **`extraction_hints` (array) → `extraction_hint` (string)** — Standardized per Integration Alignment Spec S-1.1a. AI service prompt builder reads singular `extraction_hint`.
+- **Rich `description` fields** — 2-4 sentence descriptions with disambiguation guidance (what it is, where to find it, what it's NOT)
+- **Rich `extraction_hint` per field** — Directive hints with GOOD/BAD examples, look-for keywords, negative guidance
+- **`examples` per field** — 2-7 realistic, type-correct examples on all 11 fields
+- **`min_confidence` per field** — Per-field confidence thresholds (0.5-0.8 range)
+- **`allowed_values` on `brand_type`** — Enforced enum: distillery, estate, independent_bottler, contract_brand, blending_house, producer, retailer
+- **Boolean three-state guidance** — `is_ndp`, `owns_distillery` have explicit true/false/null rules
+- **Product-type-agnostic `search_templates`** — Removed whiskey-specific terms. Templates now work for any spirits/wine brand.
+- **`format_hint` on `founded_year`** — "4-digit year between 1600 and current year"
+
+#### Added (brand_default.json)
+- **Top-level `confidence_rules`** — `explicitly_stated`, `inferred_from_context`, `aggregated_from_products` ranges
+- **`image_extraction.extraction_hint`** — Changed from array to directive string per S-1.1a
+
+---
+
 ## [1.1.0] - 2026-02-10
 
 ### Crawler Integration — Restore crawler-specific schema keys
