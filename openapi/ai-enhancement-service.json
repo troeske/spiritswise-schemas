@@ -404,6 +404,22 @@
                         "nullable": true,
                         "description": "Token consumption: prompt_tokens, completion_tokens, total_tokens"
                     },
+                    "model_used": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "AI model that served this request (e.g., 'claude-opus-4-6')"
+                    },
+                    "cost_usd": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true,
+                        "description": "Estimated cost in USD for this extraction"
+                    },
+                    "chunked": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Whether the content was split into multiple chunks for extraction"
+                    },
                     "hints_provided": {
                         "type": "boolean",
                         "default": false,
@@ -459,8 +475,8 @@
                     },
                     "content": {
                         "type": "string",
-                        "description": "Content to extract product data from (max 100,000 chars)",
-                        "maxLength": 100000
+                        "description": "Content to extract product data from (max 1,000,000 chars)",
+                        "maxLength": 1000000
                     },
                     "source_url": {
                         "type": "string",
@@ -476,7 +492,7 @@
                     "truncated": {
                         "type": "boolean",
                         "default": false,
-                        "description": "Whether the content was truncated before sending"
+                        "description": "Deprecated — the AI service now handles content sizing. Whether the content was truncated before sending."
                     }
                 },
                 "required": [
